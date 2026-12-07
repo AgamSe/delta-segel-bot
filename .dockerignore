@@ -1,0 +1,11 @@
+.git
+.gitignore
+dist
+publish
+student-client
+server/node_modules
+server/dist
+server/data
+teacher-server/bin
+teacher-server/obj
+teacher-server/data

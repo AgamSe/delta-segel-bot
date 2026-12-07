@@ -1,0 +1,17 @@
+services:
+  segel-bot:
+    image: segel-bot-server:offline
+    container_name: segel-bot-server
+    restart: unless-stopped
+    ports:
+      - "80:3847"
+    environment:
+      PORT: "3847"
+      # Change this PIN and share it only with your teaching staff!
+      TEACHER_PIN: "${TEACHER_PIN:-246810}"
+      ALLOW_LOCALHOST_NO_AUTH: "false"
+      ENABLE_DISCOVERY: "false"
+      OPEN_BROWSER: "false"
+      DATA_DIR: "/app/data"
+    volumes:
+      - ./data:/app/data

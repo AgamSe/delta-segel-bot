@@ -1,0 +1,30 @@
+# Optional: Run Segel-Bot directly on a Linux VM on port 80 (no Docker image pull needed)
+# Install steps on the VM:
+#   sudo mkdir -p /opt/segel-bot/data
+#   sudo cp SegelBotServer /opt/segel-bot/
+#   sudo chmod +x /opt/segel-bot/SegelBotServer
+#   sudo cp segel-bot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now segel-bot
+
+[Unit]
+Description=Segel-Bot Classroom Announcement Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/segel-bot
+ExecStart=/opt/segel-bot/SegelBotServer
+Restart=always
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Environment=PORT=80
+Environment=TEACHER_PIN=246810
+Environment=ALLOW_LOCALHOST_NO_AUTH=false
+Environment=ENABLE_DISCOVERY=false
+Environment=OPEN_BROWSER=false
+Environment=DATA_DIR=/opt/segel-bot/data
+Environment=DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+
+[Install]
+WantedBy=multi-user.target
