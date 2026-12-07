@@ -13,6 +13,7 @@ const I18N = {
     pinSubtitle: 'הזן את קוד המורה (PIN) המוצג בחלון השרת כדי לשלוח הודעות ממכשיר אחר ברשת.',
     pinSubmit: 'כניסה',
     pinInvalid: 'קוד מורה שגוי, נסה שנית.',
+    signOutBtn: 'יציאה',
     composeTitle: 'שליחת הודעה חדשה',
     shortcutHint: 'Ctrl + Enter לשליחה מהירה',
     titleLabel: 'כותרת (אופציונלי)',
@@ -85,6 +86,7 @@ const I18N = {
     pinSubtitle: 'Enter the teacher PIN shown in the server console to manage announcements from another device.',
     pinSubmit: 'Sign In',
     pinInvalid: 'Invalid PIN, please try again.',
+    signOutBtn: 'Sign Out',
     composeTitle: 'Send New Announcement',
     shortcutHint: 'Ctrl + Enter to send quickly',
     titleLabel: 'Title (optional)',
@@ -539,7 +541,9 @@ function renderNetworkModal() {
     return;
   }
 
-  const urls = info.ips.map((ip) => `http://${ip}:${info.port}`).join('\n');
+  const urls = info.ips
+    .map((ip) => (info.port === 80 ? `http://${ip}` : `http://${ip}:${info.port}`))
+    .join('\n');
   body.innerHTML = `
     <div>
       <strong>${escapeHtml(t('infoUrlsLabel'))}</strong>
@@ -680,12 +684,29 @@ function setupEvents() {
     if (res.ok) {
       state.pin = candidate;
       sessionStorage.setItem('segel_pin', candidate);
+      $('pinInput').value = '';
+      $('signOutBtn').classList.remove('hidden');
       hidePinModal();
       connectWebSocket();
     } else {
       $('pinError').textContent = t('pinInvalid');
       $('pinError').classList.remove('hidden');
     }
+  });
+
+  $('signOutBtn').addEventListener('click', () => {
+    state.pin = '';
+    sessionStorage.removeItem('segel_pin');
+    if (state.ws) {
+      try {
+        state.ws.close();
+      } catch {
+        // ignore
+      }
+    }
+    clearTimeout(state.reconnectTimer);
+    $('signOutBtn').classList.add('hidden');
+    showPinModal();
   });
 }
 
@@ -697,6 +718,9 @@ async function init() {
     const headers = state.pin ? { 'x-teacher-pin': state.pin } : {};
     const res = await fetch('/api/auth/status', { headers });
     const status = await res.json();
+    if (status.requiresPin && status.authorized) {
+      $('signOutBtn').classList.remove('hidden');
+    }
     if (!status.authorized) {
       showPinModal();
       return;

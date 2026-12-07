@@ -21,7 +21,8 @@ public sealed class ServerConfig
         var discoveryPort = ParseInt(GetArg(args, "--discovery-port") ?? Environment.GetEnvironmentVariable("DISCOVERY_PORT"), 3848);
         var enableDiscovery = !HasFlag(args, "--no-discovery") &&
                               !string.Equals(Environment.GetEnvironmentVariable("ENABLE_DISCOVERY"), "false", StringComparison.OrdinalIgnoreCase);
-        var openBrowser = !HasFlag(args, "--no-browser");
+        var openBrowser = OperatingSystem.IsWindows() && !HasFlag(args, "--no-browser") &&
+                          !string.Equals(Environment.GetEnvironmentVariable("OPEN_BROWSER"), "false", StringComparison.OrdinalIgnoreCase);
         var allowLocalhostNoAuth = !HasFlag(args, "--require-local-pin") &&
                                    !string.Equals(Environment.GetEnvironmentVariable("ALLOW_LOCALHOST_NO_AUTH"), "false", StringComparison.OrdinalIgnoreCase);
 
