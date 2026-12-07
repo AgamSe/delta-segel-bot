@@ -14,26 +14,57 @@ export interface ServerConfig {
   enableDiscovery: boolean;
   dataDir: string;
   publicDir: string;
-  teacherPin: string;
+  teacherPassword: string;
   allowLocalhostNoAuth: boolean;
 }
 
-function loadOrCreatePin(dataDir: string): string {
-  if (process.env.TEACHER_PIN && process.env.TEACHER_PIN.trim().length > 0) {
-    return process.env.TEACHER_PIN.trim();
+function generateStrongPassword(length = 12): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%^&*-_=+?';
+  const all = upper + lower + digits + symbols;
+
+  const chars: string[] = [
+    upper[crypto.randomInt(upper.length)],
+    lower[crypto.randomInt(lower.length)],
+    digits[crypto.randomInt(digits.length)],
+    symbols[crypto.randomInt(symbols.length)],
+  ];
+  while (chars.length < length) {
+    chars.push(all[crypto.randomInt(all.length)]);
+  }
+  // Fisher-Yates shuffle
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+function loadOrCreatePassword(dataDir: string): string {
+  const envPass = process.env.TEACHER_PASSWORD ?? process.env.TEACHER_PIN;
+  if (envPass && envPass.trim().length > 0) {
+    return envPass.trim();
+  }
+
+  const passwordFileEnv = process.env.TEACHER_PASSWORD_FILE;
+  if (passwordFileEnv && fs.existsSync(passwordFileEnv)) {
+    const fromFile = fs.readFileSync(passwordFileEnv, 'utf8').trim();
+    if (fromFile.length > 0) return fromFile;
   }
 
   fs.mkdirSync(dataDir, { recursive: true });
-  const pinFile = path.join(dataDir, 'teacher-pin.txt');
-  if (fs.existsSync(pinFile)) {
-    const existing = fs.readFileSync(pinFile, 'utf8').trim();
+  const passFile = path.join(dataDir, 'teacher-password.txt');
+  if (fs.existsSync(passFile)) {
+    const existing = fs.readFileSync(passFile, 'utf8').trim();
     if (existing.length > 0) {
       return existing;
     }
   }
 
-  const generated = String(crypto.randomInt(100000, 999999));
-  fs.writeFileSync(pinFile, `${generated}\n`, 'utf8');
+  const generated = generateStrongPassword(12);
+  fs.writeFileSync(passFile, `${generated}\n`, 'utf8');
   return generated;
 }
 
@@ -49,7 +80,7 @@ export function loadConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     enableDiscovery: overrides.enableDiscovery ?? process.env.ENABLE_DISCOVERY !== 'false',
     dataDir,
     publicDir,
-    teacherPin: overrides.teacherPin ?? loadOrCreatePin(dataDir),
+    teacherPassword: overrides.teacherPassword ?? loadOrCreatePassword(dataDir),
     allowLocalhostNoAuth:
       overrides.allowLocalhostNoAuth ?? process.env.ALLOW_LOCALHOST_NO_AUTH !== 'false',
   };

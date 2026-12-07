@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace SegelBot.Server.Services;
 
@@ -13,7 +14,7 @@ public sealed class ServerConfig
     public bool OpenBrowser { get; init; } = true;
     public bool AllowLocalhostNoAuth { get; init; } = true;
     public string DataDir { get; init; } = string.Empty;
-    public string TeacherPin { get; init; } = string.Empty;
+    public string TeacherPassword { get; init; } = string.Empty;
 
     public static ServerConfig Load(string[] args)
     {
@@ -23,15 +24,19 @@ public sealed class ServerConfig
                               !string.Equals(Environment.GetEnvironmentVariable("ENABLE_DISCOVERY"), "false", StringComparison.OrdinalIgnoreCase);
         var openBrowser = OperatingSystem.IsWindows() && !HasFlag(args, "--no-browser") &&
                           !string.Equals(Environment.GetEnvironmentVariable("OPEN_BROWSER"), "false", StringComparison.OrdinalIgnoreCase);
-        var allowLocalhostNoAuth = !HasFlag(args, "--require-local-pin") &&
+        var allowLocalhostNoAuth = !HasFlag(args, "--require-local-password") &&
+                                   !HasFlag(args, "--require-local-pin") &&
                                    !string.Equals(Environment.GetEnvironmentVariable("ALLOW_LOCALHOST_NO_AUTH"), "false", StringComparison.OrdinalIgnoreCase);
 
         var dataDir = GetArg(args, "--data-dir")
                       ?? Environment.GetEnvironmentVariable("DATA_DIR")
                       ?? Path.Combine(AppContext.BaseDirectory, "data");
 
-        var pinOverride = GetArg(args, "--pin") ?? Environment.GetEnvironmentVariable("TEACHER_PIN");
-        var pin = LoadOrCreatePin(dataDir, pinOverride);
+        var passOverride = GetArg(args, "--password")
+                           ?? GetArg(args, "--pin")
+                           ?? Environment.GetEnvironmentVariable("TEACHER_PASSWORD")
+                           ?? Environment.GetEnvironmentVariable("TEACHER_PIN");
+        var password = LoadOrCreatePassword(dataDir, passOverride);
 
         return new ServerConfig
         {
@@ -41,30 +46,70 @@ public sealed class ServerConfig
             OpenBrowser = openBrowser,
             AllowLocalhostNoAuth = allowLocalhostNoAuth,
             DataDir = dataDir,
-            TeacherPin = pin,
+            TeacherPassword = password,
         };
     }
 
-    private static string LoadOrCreatePin(string dataDir, string? overridePin)
+    private static string GenerateStrongPassword(int length = 12)
     {
-        if (!string.IsNullOrWhiteSpace(overridePin))
+        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const string lower = "abcdefghijkmnopqrstuvwxyz";
+        const string digits = "23456789";
+        const string symbols = "!@#$%^&*-_=+?";
+        const string all = upper + lower + digits + symbols;
+
+        var chars = new List<char>(length)
         {
-            return overridePin.Trim();
+            upper[RandomNumberGenerator.GetInt32(upper.Length)],
+            lower[RandomNumberGenerator.GetInt32(lower.Length)],
+            digits[RandomNumberGenerator.GetInt32(digits.Length)],
+            symbols[RandomNumberGenerator.GetInt32(symbols.Length)],
+        };
+
+        while (chars.Count < length)
+        {
+            chars.Add(all[RandomNumberGenerator.GetInt32(all.Length)]);
+        }
+
+        for (int i = chars.Count - 1; i > 0; i--)
+        {
+            int j = RandomNumberGenerator.GetInt32(i + 1);
+            (chars[i], chars[j]) = (chars[j], chars[i]);
+        }
+
+        return new string(chars.ToArray());
+    }
+
+    private static string LoadOrCreatePassword(string dataDir, string? overridePassword)
+    {
+        if (!string.IsNullOrWhiteSpace(overridePassword))
+        {
+            return overridePassword.Trim();
+        }
+
+        var passwordFileEnv = Environment.GetEnvironmentVariable("TEACHER_PASSWORD_FILE");
+        if (!string.IsNullOrWhiteSpace(passwordFileEnv) && File.Exists(passwordFileEnv))
+        {
+            var fromFile = File.ReadAllText(passwordFileEnv, Encoding.UTF8).Trim();
+            if (!string.IsNullOrWhiteSpace(fromFile))
+            {
+                return fromFile;
+            }
         }
 
         Directory.CreateDirectory(dataDir);
-        var pinFile = Path.Combine(dataDir, "teacher-pin.txt");
-        if (File.Exists(pinFile))
+        var passFile = Path.Combine(dataDir, "teacher-password.txt");
+        if (File.Exists(passFile))
         {
-            var existing = File.ReadAllText(pinFile).Trim();
+            var existing = File.ReadAllText(passFile, Encoding.UTF8).Trim();
             if (!string.IsNullOrWhiteSpace(existing))
             {
                 return existing;
             }
         }
 
-        var generated = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
-        File.WriteAllText(pinFile, $"{generated}{Environment.NewLine}");
+        var generated = GenerateStrongPassword(12);
+        File.WriteAllText(passFile, $"{generated}{Environment.NewLine}", new UTF8Encoding(false));
         return generated;
     }
 
@@ -113,6 +158,13 @@ public sealed class ServerConfig
         return false;
     }
 
+    public static bool SecureEquals(string a, string b)
+    {
+        var bytesA = Encoding.UTF8.GetBytes(a);
+        var bytesB = Encoding.UTF8.GetBytes(b);
+        return bytesA.Length == bytesB.Length && CryptographicOperations.FixedTimeEquals(bytesA, bytesB);
+    }
+
     public bool IsTeacherAuthorized(HttpContext ctx)
     {
         if (AllowLocalhostNoAuth && IsLocalhost(ctx.Connection.RemoteIpAddress))
@@ -120,10 +172,27 @@ public sealed class ServerConfig
             return true;
         }
 
-        var headerPin = ctx.Request.Headers["x-teacher-pin"].FirstOrDefault();
-        var queryPin = ctx.Request.Query["pin"].FirstOrDefault();
-        var supplied = (headerPin ?? queryPin ?? string.Empty).Trim();
-        return supplied.Length > 0 && string.Equals(supplied, TeacherPin, StringComparison.Ordinal);
+        string? supplied = null;
+        var b64Header = ctx.Request.Headers["x-teacher-password-b64"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(b64Header))
+        {
+            try
+            {
+                supplied = Encoding.UTF8.GetString(Convert.FromBase64String(b64Header));
+            }
+            catch
+            {
+                supplied = null;
+            }
+        }
+
+        supplied ??= ctx.Request.Headers["x-teacher-password"].FirstOrDefault()
+                     ?? ctx.Request.Headers["x-teacher-pin"].FirstOrDefault()
+                     ?? ctx.Request.Query["password"].FirstOrDefault()
+                     ?? ctx.Request.Query["pin"].FirstOrDefault();
+
+        var trimmed = (supplied ?? string.Empty).Trim();
+        return trimmed.Length > 0 && SecureEquals(trimmed, TeacherPassword);
     }
 
     private static string? GetArg(string[] args, string flag)

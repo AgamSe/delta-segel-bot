@@ -19,7 +19,7 @@ Restart=always
 RestartSec=3
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Environment=PORT=80
-Environment=TEACHER_PIN=246810
+Environment=TEACHER_PASSWORD=Segel!2026#Staff
 Environment=ALLOW_LOCALHOST_NO_AUTH=false
 Environment=ENABLE_DISCOVERY=false
 Environment=OPEN_BROWSER=false

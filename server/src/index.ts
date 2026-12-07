@@ -43,12 +43,12 @@ export async function startServer(overrides: Partial<ServerConfig> = {}): Promis
     }
 
     if (parsed.pathname === '/ws/teacher') {
-      const pin = parsed.searchParams.get('pin') ?? undefined;
+      const password = parsed.searchParams.get('password') ?? parsed.searchParams.get('pin') ?? undefined;
       const authorized = isTeacherAuthorized(
         {
           socket: req.socket,
           headers: req.headers,
-          query: pin ? { pin } : undefined,
+          query: password ? { password } : undefined,
         },
         config
       );
@@ -131,7 +131,7 @@ if (isMain) {
       for (const ip of ips) {
         console.log(`  LAN Dashboard   : http://${ip}:${running.port}`);
       }
-      console.log(`  Remote PIN      : ${running.config.teacherPin}`);
+      console.log(`  Teacher Password: ${running.config.teacherPassword}`);
       if (running.config.enableDiscovery) {
         console.log(`  LAN Discovery   : UDP port ${running.config.discoveryPort}`);
       }

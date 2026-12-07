@@ -50,5 +50,5 @@ Write-Host "  $OutDir" -ForegroundColor White
 Write-Host ""
 Write-Host "On your Ubuntu 20.04 VM (Docker 24 + Compose v2):" -ForegroundColor Cyan
 Write-Host "  1. Copy $OutDir to the VM" -ForegroundColor White
-Write-Host "  2. Edit .env (set BASE_IMAGE from 'docker images' and your TEACHER_PIN)" -ForegroundColor White
+Write-Host "  2. Edit .env (set BASE_IMAGE from 'docker images' and your TEACHER_PASSWORD)" -ForegroundColor White
 Write-Host "  3. Run: docker compose up -d --build" -ForegroundColor White

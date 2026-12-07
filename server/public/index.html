@@ -7,26 +7,26 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- Remote Teacher PIN Overlay -->
-  <div id="pinOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+  <!-- Teacher Password Overlay -->
+  <div id="authOverlay" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-card pin-card">
       <div class="modal-icon">🔐</div>
-      <h2 data-i18n="pinTitle">נדרש קוד מורה</h2>
-      <p class="muted" data-i18n="pinSubtitle">הזן את קוד המורה (PIN) המוצג בחלון השרת כדי לשלוח הודעות ממכשיר אחר ברשת.</p>
-      <form id="pinForm" class="pin-form">
+      <h2 data-i18n="authTitle">נדרשת סיסמת מורה</h2>
+      <p class="muted" data-i18n="authSubtitle">הזן את סיסמת המורה כדי להתחבר ללוח השידור ולשלוח הודעות לתלמידים.</p>
+      <form id="authForm" class="pin-form">
         <input
-          id="pinInput"
+          id="passwordInput"
           type="password"
-          inputmode="numeric"
-          autocomplete="off"
-          maxlength="16"
-          placeholder="••••••"
-          dir="ltr"
+          autocomplete="current-password"
+          maxlength="128"
+          data-i18n-placeholder="authPlaceholder"
+          placeholder="סיסמת מורה"
+          dir="auto"
           required
         />
-        <button type="submit" class="btn btn-primary" data-i18n="pinSubmit">כניסה</button>
+        <button type="submit" class="btn btn-primary" data-i18n="authSubmit">כניסה</button>
       </form>
-      <p id="pinError" class="error-text hidden"></p>
+      <p id="authError" class="error-text hidden"></p>
     </div>
   </div>
 

@@ -46,7 +46,7 @@ export interface ServerInfo {
   ips: string[];
   port: number;
   discoveryPort: number;
-  teacherPin?: string;
+  teacherPassword?: string;
 }
 
 export interface TeacherStateMessage {

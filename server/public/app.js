@@ -9,10 +9,11 @@ const I18N = {
     onlineComputers: 'מחשבים מחוברים',
     networkInfoBtn: 'פרטי רשת',
     networkInfoTitle: 'פרטי חיבור ורשת',
-    pinTitle: 'נדרש קוד מורה',
-    pinSubtitle: 'הזן את קוד המורה (PIN) המוצג בחלון השרת כדי לשלוח הודעות ממכשיר אחר ברשת.',
-    pinSubmit: 'כניסה',
-    pinInvalid: 'קוד מורה שגוי, נסה שנית.',
+    authTitle: 'נדרשת סיסמת מורה',
+    authSubtitle: 'הזן את סיסמת המורה כדי להתחבר ללוח השידור ולשלוח הודעות לתלמידים.',
+    authPlaceholder: 'הזן סיסמה...',
+    authSubmit: 'כניסה',
+    authInvalid: 'סיסמה שגויה, נסה שנית.',
     signOutBtn: 'יציאה',
     composeTitle: 'שליחת הודעה חדשה',
     shortcutHint: 'Ctrl + Enter לשליחה מהירה',
@@ -64,7 +65,7 @@ const I18N = {
     toastCleared: 'ההיסטוריה נוקתה.',
     infoUrlsLabel: 'כתובות השרת ברשת המקומית (LAN):',
     infoDiscoveryLabel: 'זיהוי אוטומטי ברשת (UDP):',
-    infoPinLabel: 'קוד מורה (PIN) לגישה ממכשירים אחרים:',
+    infoPasswordLabel: 'סיסמת מורה לגישה ממכשירים אחרים:',
     infoTip: 'מחשבי התלמידים מזהים את השרת אוטומטית ברשת המקומית. במקרה שהרשת חוסמת Broadcast, הגדר את אחת הכתובות למעלה בקובץ config.json.',
     popupBadgeNormal: 'הודעה מהמורה',
     popupBadgeImportant: 'הודעה חשובה מהמורה',
@@ -82,10 +83,11 @@ const I18N = {
     onlineComputers: 'Computers Online',
     networkInfoBtn: 'Network Info',
     networkInfoTitle: 'Network & Setup Info',
-    pinTitle: 'Teacher PIN Required',
-    pinSubtitle: 'Enter the teacher PIN shown in the server console to manage announcements from another device.',
-    pinSubmit: 'Sign In',
-    pinInvalid: 'Invalid PIN, please try again.',
+    authTitle: 'Teacher Password Required',
+    authSubtitle: 'Enter the teacher password to sign in and broadcast announcements to students.',
+    authPlaceholder: 'Enter password...',
+    authSubmit: 'Sign In',
+    authInvalid: 'Invalid password, please try again.',
     signOutBtn: 'Sign Out',
     composeTitle: 'Send New Announcement',
     shortcutHint: 'Ctrl + Enter to send quickly',
@@ -137,7 +139,7 @@ const I18N = {
     toastCleared: 'History cleared.',
     infoUrlsLabel: 'Server LAN Addresses:',
     infoDiscoveryLabel: 'LAN Auto-Discovery (UDP):',
-    infoPinLabel: 'Teacher PIN (for remote devices):',
+    infoPasswordLabel: 'Teacher Password (for remote devices):',
     infoTip: 'Student computers auto-discover this server on the local network. If your school Wi-Fi blocks UDP broadcast, put one of the URLs above into config.json.',
     popupBadgeNormal: 'Teacher Announcement',
     popupBadgeImportant: 'Important Announcement',
@@ -151,7 +153,7 @@ const HEBREW_REGEX = /[\u0590-\u05FF]/;
 
 const state = {
   lang: localStorage.getItem('segel_lang') || 'he',
-  pin: sessionStorage.getItem('segel_pin') || '',
+  password: sessionStorage.getItem('segel_password') || '',
   students: [],
   announcements: [],
   activeAnnouncementId: null,
@@ -160,6 +162,19 @@ const state = {
   ws: null,
   reconnectTimer: null,
 };
+
+function encodeUtf8Base64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function getAuthHeaders() {
+  return state.password
+    ? { 'x-teacher-password-b64': encodeUtf8Base64(state.password) }
+    : {};
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -286,27 +301,25 @@ function updatePreview() {
 async function apiFetch(url, options = {}) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
+    ...getAuthHeaders(),
     ...(options.headers || {}),
   };
-  if (state.pin) {
-    headers['x-teacher-pin'] = state.pin;
-  }
   const res = await fetch(url, { ...options, headers });
   if (res.status === 401) {
-    showPinModal();
+    showAuthModal();
     throw new Error('Unauthorized');
   }
   return res;
 }
 
-function showPinModal() {
-  $('pinOverlay').classList.remove('hidden');
-  $('pinInput').focus();
+function showAuthModal() {
+  $('authOverlay').classList.remove('hidden');
+  $('passwordInput').focus();
 }
 
-function hidePinModal() {
-  $('pinOverlay').classList.add('hidden');
-  $('pinError').classList.add('hidden');
+function hideAuthModal() {
+  $('authOverlay').classList.add('hidden');
+  $('authError').classList.add('hidden');
 }
 
 function setWsStatus(status) {
@@ -335,8 +348,8 @@ function connectWebSocket() {
   }
 
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const pinParam = state.pin ? `?pin=${encodeURIComponent(state.pin)}` : '';
-  const ws = new WebSocket(`${protocol}//${location.host}/ws/teacher${pinParam}`);
+  const authParam = state.password ? `?password=${encodeURIComponent(state.password)}` : '';
+  const ws = new WebSocket(`${protocol}//${location.host}/ws/teacher${authParam}`);
   state.ws = ws;
   setWsStatus('connecting');
 
@@ -554,10 +567,10 @@ function renderNetworkModal() {
       <div class="info-box">UDP :${info.discoveryPort} (${escapeHtml(info.hostname)})</div>
     </div>
     ${
-      info.teacherPin
+      info.teacherPassword
         ? `<div>
-            <strong>${escapeHtml(t('infoPinLabel'))}</strong>
-            <div class="info-box">${escapeHtml(info.teacherPin)}</div>
+            <strong>${escapeHtml(t('infoPasswordLabel'))}</strong>
+            <div class="info-box">${escapeHtml(info.teacherPassword)}</div>
           </div>`
         : ''
     }
@@ -673,30 +686,30 @@ function setupEvents() {
     }
   });
 
-  $('pinForm').addEventListener('submit', async (e) => {
+  $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const candidate = $('pinInput').value.trim();
+    const candidate = $('passwordInput').value.trim();
     const res = await fetch('/api/auth/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: candidate }),
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ password: candidate }),
     });
     if (res.ok) {
-      state.pin = candidate;
-      sessionStorage.setItem('segel_pin', candidate);
-      $('pinInput').value = '';
+      state.password = candidate;
+      sessionStorage.setItem('segel_password', candidate);
+      $('passwordInput').value = '';
       $('signOutBtn').classList.remove('hidden');
-      hidePinModal();
+      hideAuthModal();
       connectWebSocket();
     } else {
-      $('pinError').textContent = t('pinInvalid');
-      $('pinError').classList.remove('hidden');
+      $('authError').textContent = t('authInvalid');
+      $('authError').classList.remove('hidden');
     }
   });
 
   $('signOutBtn').addEventListener('click', () => {
-    state.pin = '';
-    sessionStorage.removeItem('segel_pin');
+    state.password = '';
+    sessionStorage.removeItem('segel_password');
     if (state.ws) {
       try {
         state.ws.close();
@@ -706,7 +719,7 @@ function setupEvents() {
     }
     clearTimeout(state.reconnectTimer);
     $('signOutBtn').classList.add('hidden');
-    showPinModal();
+    showAuthModal();
   });
 }
 
@@ -715,14 +728,13 @@ async function init() {
   applyLanguage();
 
   try {
-    const headers = state.pin ? { 'x-teacher-pin': state.pin } : {};
-    const res = await fetch('/api/auth/status', { headers });
+    const res = await fetch('/api/auth/status', { headers: getAuthHeaders() });
     const status = await res.json();
-    if (status.requiresPin && status.authorized) {
+    if ((status.requiresPassword || status.requiresPin) && status.authorized) {
       $('signOutBtn').classList.remove('hidden');
     }
     if (!status.authorized) {
-      showPinModal();
+      showAuthModal();
       return;
     }
     connectWebSocket();

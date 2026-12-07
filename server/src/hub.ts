@@ -353,13 +353,13 @@ export class ClassroomHub {
     this.broadcastTeacherState();
   }
 
-  getServerInfo(includePin: boolean): ServerInfo {
+  getServerInfo(includePassword: boolean): ServerInfo {
     return {
       hostname: os.hostname(),
       ips: getLocalIPv4Addresses(),
       port: this.config.port,
       discoveryPort: this.config.discoveryPort,
-      ...(includePin ? { teacherPin: this.config.teacherPin } : {}),
+      ...(includePassword ? { teacherPassword: this.config.teacherPassword } : {}),
     };
   }
 

@@ -239,13 +239,13 @@ public sealed class ClassroomHub
     public List<StudentRecord> GetOnlineStudents() =>
         _students.Values.Select(s => s.Record).ToList();
 
-    public ServerInfoDto GetServerInfo(bool includePin) => new()
+    public ServerInfoDto GetServerInfo(bool includePassword) => new()
     {
         Hostname = Environment.MachineName,
         Ips = ServerConfig.GetLocalIPv4Addresses(),
         Port = _config.Port,
         DiscoveryPort = _config.DiscoveryPort,
-        TeacherPin = includePin ? _config.TeacherPin : null,
+        TeacherPassword = includePassword ? _config.TeacherPassword : null,
     };
 
     public async Task<AnnouncementRecord> BroadcastAnnouncementAsync(

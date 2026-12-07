@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response, Router } from 'express';
 import express from 'express';
 import { isLocalhostIp, type ServerConfig } from './config.js';
@@ -8,6 +9,18 @@ import type { AnnouncementPriority, TextDirection } from './types.js';
 const VALID_PRIORITIES = new Set<AnnouncementPriority>(['normal', 'important', 'urgent']);
 const VALID_DIRECTIONS = new Set<TextDirection>(['auto', 'rtl', 'ltr']);
 
+function secureEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function readHeader(headers: Record<string, string | string[] | undefined>, name: string): string | undefined {
+  const val = headers[name];
+  return Array.isArray(val) ? val[0] : val;
+}
+
 export function isTeacherAuthorized(
   req: { socket: { remoteAddress?: string }; headers: Record<string, string | string[] | undefined>; query?: Record<string, unknown> },
   config: ServerConfig
@@ -16,12 +29,26 @@ export function isTeacherAuthorized(
     return true;
   }
 
-  const headerPin = req.headers['x-teacher-pin'];
-  const pinFromHeader = Array.isArray(headerPin) ? headerPin[0] : headerPin;
-  const pinFromQuery = typeof req.query?.pin === 'string' ? req.query.pin : undefined;
-  const supplied = (pinFromHeader ?? pinFromQuery ?? '').trim();
+  let supplied: string | undefined;
+  const b64Header = readHeader(req.headers, 'x-teacher-password-b64');
+  if (b64Header) {
+    try {
+      supplied = Buffer.from(b64Header, 'base64').toString('utf8');
+    } catch {
+      supplied = undefined;
+    }
+  }
 
-  return supplied.length > 0 && supplied === config.teacherPin;
+  if (!supplied) {
+    supplied =
+      readHeader(req.headers, 'x-teacher-password') ??
+      readHeader(req.headers, 'x-teacher-pin') ??
+      (typeof req.query?.password === 'string' ? req.query.password : undefined) ??
+      (typeof req.query?.pin === 'string' ? req.query.pin : undefined);
+  }
+
+  const trimmed = (supplied ?? '').trim();
+  return trimmed.length > 0 && secureEqual(trimmed, config.teacherPassword);
 }
 
 export function createApiRouter(
@@ -50,23 +77,28 @@ export function createApiRouter(
     const authorized = isTeacherAuthorized(req, config);
     res.json({
       authorized,
-      requiresPin: !(config.allowLocalhostNoAuth && isLocal),
+      requiresPassword: !(config.allowLocalhostNoAuth && isLocal),
       isLocal,
     });
   });
 
   router.post('/auth/verify', (req, res) => {
-    const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
-    if (pin === config.teacherPin) {
+    const candidate =
+      typeof req.body?.password === 'string'
+        ? req.body.password.trim()
+        : typeof req.body?.pin === 'string'
+          ? req.body.pin.trim()
+          : '';
+    if (candidate.length > 0 && secureEqual(candidate, config.teacherPassword)) {
       res.json({ authorized: true });
     } else {
-      res.status(401).json({ authorized: false, error: 'Invalid teacher PIN' });
+      res.status(401).json({ authorized: false, error: 'Invalid teacher password' });
     }
   });
 
   const requireTeacherAuth = (req: Request, res: Response, next: NextFunction) => {
     if (!isTeacherAuthorized(req, config)) {
-      res.status(401).json({ error: 'Unauthorized: valid teacher PIN required' });
+      res.status(401).json({ error: 'Unauthorized: valid teacher password required' });
       return;
     }
     next();

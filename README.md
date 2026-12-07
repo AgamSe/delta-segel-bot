@@ -9,7 +9,7 @@ Write an announcement from any teacher's browser and have an always-on-top popup
 ## Deployment Option 1 (Recommended for Multiple Teachers): Central VM / Docker on Port 80
 
 Run one central Segel-Bot server on your VM on **port 80**.
-- **Multiple teachers** simply open `http://<vm-ip>` in any browser, enter the shared teacher PIN, and send announcements. All connected teachers stay synced in real time (live confirmations, dismiss, history).
+- **Multiple teachers** simply open `http://<vm-ip>` in any browser, enter the shared teacher password, and send announcements. All connected teachers stay synced in real time (live confirmations, dismiss, history).
 - **Student computers** connect permanently to `http://<vm-ip>` (works across subnets/VLANs, no teacher PC needs to stay on).
 
 ### A. Offline Linux VM (No Internet / No Docker Hub Pull Needed)
@@ -25,7 +25,7 @@ Run one central Segel-Bot server on your VM on **port 80**.
    - **Run with `docker compose` using any base image already cached on the VM** (run `docker images` on the VM to see what you have, e.g. `ubuntu:20.04` or `debian:bookworm-slim`):
      ```bash
      cd server-linux
-     nano .env   # set BASE_IMAGE to a local image from `docker images`, and set your TEACHER_PIN
+     nano .env   # set BASE_IMAGE to a local image from `docker images`, and set your TEACHER_PASSWORD
      docker compose up -d --build
      ```
      *(Compatible with Ubuntu 20.04 LTS, Docker 24.x, and Docker Compose v2.x; `pull: false` ensures it stays 100% offline. If your only cached image is Alpine, rebuild with `.\scripts\build-linux-server.ps1 -Runtime linux-musl-x64`.)*
@@ -35,7 +35,7 @@ Run one central Segel-Bot server on your VM on **port 80**.
      sudo mkdir -p /opt/segel-bot/data
      sudo cp SegelBotServer /opt/segel-bot/
      sudo chmod +x /opt/segel-bot/SegelBotServer
-     # Edit TEACHER_PIN inside segel-bot.service first!
+     # Edit TEACHER_PASSWORD inside segel-bot.service first!
      sudo cp segel-bot.service /etc/systemd/system/
      sudo systemctl daemon-reload
      sudo systemctl enable --now segel-bot
@@ -47,14 +47,14 @@ If you have Docker on a machine with internet access, build with the root [Docke
 
 ```bash
 # Build & run on port 80
-TEACHER_PIN=246810 docker compose up -d --build
+TEACHER_PASSWORD='Segel!2026#Staff' docker compose up -d --build
 
 # Or export for transfer to an offline VM:
 docker build -t segel-bot-server:latest .
 docker save -o segel-bot-server.tar segel-bot-server:latest
 # On the offline VM:
 docker load -i segel-bot-server.tar
-TEACHER_PIN=246810 docker compose up -d --no-build
+TEACHER_PASSWORD='Segel!2026#Staff' docker compose up -d --no-build
 ```
 
 ### C. Build & Install the Student Agent Pointing to Your VM

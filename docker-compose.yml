@@ -12,8 +12,9 @@ services:
       - "80:3847"
     environment:
       PORT: "3847"
-      # Change this PIN and share it only with your teaching staff!
-      TEACHER_PIN: "${TEACHER_PIN:-246810}"
+      # Change this password (supports letters, numbers, and symbols) and share it only with teachers!
+      # Tip: wrap in single quotes in .env if your password contains '$'
+      TEACHER_PASSWORD: "${TEACHER_PASSWORD:-Segel!2026#Staff}"
       ALLOW_LOCALHOST_NO_AUTH: "false"
       ENABLE_DISCOVERY: "false"
       OPEN_BROWSER: "false"

@@ -77,7 +77,7 @@ describe('Segel-Bot Server', () => {
       port: 0,
       enableDiscovery: false,
       dataDir,
-      teacherPin: '123456',
+      teacherPassword: 'Segel!2026@#',
       allowLocalhostNoAuth: true,
     });
     activeServers.push(server);
@@ -204,13 +204,14 @@ describe('Segel-Bot Server', () => {
     teacherWs.close();
   });
 
-  it('enforces teacher PIN when allowLocalhostNoAuth is disabled', async () => {
+  it('enforces teacher password with letters, numbers, and symbols', async () => {
     const dataDir = createTempDir();
+    const complexPassword = 'Segel!2026@#&$+%';
     const server = await startServer({
       port: 0,
       enableDiscovery: false,
       dataDir,
-      teacherPin: '998877',
+      teacherPassword: complexPassword,
       allowLocalhostNoAuth: false,
     });
     activeServers.push(server);
@@ -220,10 +221,35 @@ describe('Segel-Bot Server', () => {
     const unauth = await fetch(`${baseHttp}/api/state`);
     assert.equal(unauth.status, 401);
 
+    const wrongVerify = await fetch(`${baseHttp}/api/auth/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong' }),
+    });
+    assert.equal(wrongVerify.status, 401);
+
+    const verify = await fetch(`${baseHttp}/api/auth/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: complexPassword }),
+    });
+    assert.equal(verify.status, 200);
+
+    const b64 = Buffer.from(complexPassword, 'utf8').toString('base64');
     const auth = await fetch(`${baseHttp}/api/state`, {
-      headers: { 'x-teacher-pin': '998877' },
+      headers: { 'x-teacher-password-b64': b64 },
     });
     assert.equal(auth.status, 200);
+
+    // WebSocket with URL-encoded symbols in password
+    const ws = new WebSocket(`ws://127.0.0.1:${server.port}/ws/teacher?password=${encodeURIComponent(complexPassword)}`);
+    const stateP = waitForMessage<TeacherStateMessage>(ws);
+    await new Promise<void>((resolve, reject) => {
+      ws.once('open', () => resolve());
+      ws.once('error', reject);
+    });
+    await stateP;
+    ws.close();
   });
 
   it('responds to UDP LAN discovery packets with the HTTP port', async () => {
@@ -234,7 +260,7 @@ describe('Segel-Bot Server', () => {
       enableDiscovery: true,
       discoveryPort,
       dataDir,
-      teacherPin: '112233',
+      teacherPassword: 'Segel!2026@#',
     });
     activeServers.push(server);
 

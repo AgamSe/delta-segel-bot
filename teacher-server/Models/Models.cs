@@ -147,9 +147,9 @@ public sealed class ServerInfoDto
     [JsonPropertyName("discoveryPort")]
     public int DiscoveryPort { get; set; }
 
-    [JsonPropertyName("teacherPin")]
+    [JsonPropertyName("teacherPassword")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? TeacherPin { get; set; }
+    public string? TeacherPassword { get; set; }
 }
 
 public sealed class TeacherStateMessage
@@ -215,8 +215,11 @@ public sealed class CreateAnnouncementRequest
     public bool? DeliverToLateJoiners { get; set; }
 }
 
-public sealed class VerifyPinRequest
+public sealed class VerifyAuthRequest
 {
+    [JsonPropertyName("password")]
+    public string? Password { get; set; }
+
     [JsonPropertyName("pin")]
     public string? Pin { get; set; }
 }

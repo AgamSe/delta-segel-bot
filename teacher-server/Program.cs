@@ -98,24 +98,24 @@ app.MapGet("/api/auth/status", (HttpContext ctx) =>
     return Results.Json(new
     {
         authorized,
-        requiresPin = !(config.AllowLocalhostNoAuth && isLocal),
+        requiresPassword = !(config.AllowLocalhostNoAuth && isLocal),
         isLocal,
     });
 });
 
-app.MapPost("/api/auth/verify", (VerifyPinRequest body) =>
+app.MapPost("/api/auth/verify", (VerifyAuthRequest body) =>
 {
-    var pin = (body.Pin ?? string.Empty).Trim();
-    return string.Equals(pin, config.TeacherPin, StringComparison.Ordinal)
+    var candidate = (body.Password ?? body.Pin ?? string.Empty).Trim();
+    return candidate.Length > 0 && ServerConfig.SecureEquals(candidate, config.TeacherPassword)
         ? Results.Json(new { authorized = true })
-        : Results.Json(new { authorized = false, error = "Invalid teacher PIN" }, statusCode: 401);
+        : Results.Json(new { authorized = false, error = "Invalid teacher password" }, statusCode: 401);
 });
 
 app.MapGet("/api/state", (HttpContext ctx) =>
 {
     if (!config.IsTeacherAuthorized(ctx))
     {
-        return Results.Json(new { error = "Unauthorized: valid teacher PIN required" }, statusCode: 401);
+        return Results.Json(new { error = "Unauthorized: valid teacher password required" }, statusCode: 401);
     }
 
     var isLocal = ServerConfig.IsLocalhost(ctx.Connection.RemoteIpAddress);
@@ -135,7 +135,7 @@ app.MapPost("/api/announcements", async (HttpContext ctx, CreateAnnouncementRequ
 {
     if (!config.IsTeacherAuthorized(ctx))
     {
-        return Results.Json(new { error = "Unauthorized: valid teacher PIN required" }, statusCode: 401);
+        return Results.Json(new { error = "Unauthorized: valid teacher password required" }, statusCode: 401);
     }
 
     var message = (body.Message ?? string.Empty).Trim();
@@ -172,7 +172,7 @@ app.MapPost("/api/announcements/{id}/dismiss", async (HttpContext ctx, string id
 {
     if (!config.IsTeacherAuthorized(ctx))
     {
-        return Results.Json(new { error = "Unauthorized: valid teacher PIN required" }, statusCode: 401);
+        return Results.Json(new { error = "Unauthorized: valid teacher password required" }, statusCode: 401);
     }
 
     var dismissed = await hub.DismissAnnouncementAsync(id);
@@ -185,7 +185,7 @@ app.MapPost("/api/announcements/{id}/remind", async (HttpContext ctx, string id)
 {
     if (!config.IsTeacherAuthorized(ctx))
     {
-        return Results.Json(new { error = "Unauthorized: valid teacher PIN required" }, statusCode: 401);
+        return Results.Json(new { error = "Unauthorized: valid teacher password required" }, statusCode: 401);
     }
 
     var count = await hub.ResendPendingAnnouncementAsync(id);
@@ -198,7 +198,7 @@ app.MapDelete("/api/announcements/history", async (HttpContext ctx) =>
 {
     if (!config.IsTeacherAuthorized(ctx))
     {
-        return Results.Json(new { error = "Unauthorized: valid teacher PIN required" }, statusCode: 401);
+        return Results.Json(new { error = "Unauthorized: valid teacher password required" }, statusCode: 401);
     }
 
     await hub.ClearHistoryAsync();
@@ -217,7 +217,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
     {
         Console.WriteLine($"  LAN Dashboard   : http://{ip}:{config.Port}");
     }
-    Console.WriteLine($"  Remote PIN      : {config.TeacherPin}");
+    Console.WriteLine($"  Teacher Password: {config.TeacherPassword}");
     if (config.EnableDiscovery)
     {
         Console.WriteLine($"  LAN Discovery   : UDP port {config.DiscoveryPort}");
