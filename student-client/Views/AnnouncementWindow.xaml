@@ -1,0 +1,170 @@
+<Window x:Class="SegelBot.Student.Views.AnnouncementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Segel-Bot"
+        Width="560"
+        MinHeight="290"
+        MaxHeight="680"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="True"
+        FontFamily="Segoe UI">
+
+    <Border x:Name="CardRoot"
+            Margin="16"
+            CornerRadius="16"
+            Background="#FFFFFF"
+            BorderBrush="#CBD5E1"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="26"
+                              ShadowDepth="6"
+                              Opacity="0.28"
+                              Color="#0F172A" />
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header Bar (Draggable) -->
+            <Border x:Name="HeaderBorder"
+                    Grid.Row="0"
+                    Background="#2563EB"
+                    CornerRadius="15,15,0,0"
+                    Padding="20,14"
+                    MouseLeftButtonDown="HeaderBorder_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="📢"
+                                   FontSize="18"
+                                   Margin="0,0,8,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="BadgeText"
+                                   Text="הודעה מהמורה"
+                                   Foreground="#FFFFFF"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="TimeText"
+                                   Foreground="#E2E8F0"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0" />
+                        <Button x:Name="CloseButton"
+                                Content="✕"
+                                Width="28"
+                                Height="28"
+                                Background="Transparent"
+                                Foreground="#FFFFFF"
+                                BorderThickness="0"
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Cursor="Hand"
+                                Visibility="Collapsed"
+                                Click="CloseButton_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Message Content -->
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          MaxHeight="420"
+                          Padding="24,20">
+                <StackPanel>
+                    <TextBlock x:Name="TitleText"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="#0F172A"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,10"
+                               Visibility="Collapsed" />
+
+                    <TextBox x:Name="MessageBoxText"
+                             FontSize="16"
+                             Foreground="#1E293B"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             IsReadOnly="True"
+                             IsReadOnlyCaretVisible="False"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             Padding="0" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer with Confirm Button -->
+            <Border Grid.Row="2"
+                    Background="#F8FAFC"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,15,15"
+                    Padding="24,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="FooterHintText"
+                               Text="לחץ על אישור כדי לסגור את ההודעה"
+                               Foreground="#64748B"
+                               FontSize="12.5"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+
+                    <Button x:Name="ConfirmButton"
+                            Grid.Column="1"
+                            Content="אישור — קראתי ✓"
+                            MinWidth="165"
+                            Padding="22,10"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Foreground="#FFFFFF"
+                            Background="#2563EB"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            IsDefault="True"
+                            Click="ConfirmButton_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="BtnBorder"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="10"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="BtnBorder" Property="Opacity" Value="0.9" />
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="BtnBorder" Property="Opacity" Value="0.8" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

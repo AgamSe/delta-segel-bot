@@ -1,0 +1,6 @@
+{
+  "serverUrl": "auto",
+  "discoveryPort": 3848,
+  "defaultServerPort": 3847,
+  "playSound": true
+}

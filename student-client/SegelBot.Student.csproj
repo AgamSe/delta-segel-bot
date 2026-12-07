@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SegelBotStudent</AssemblyName>
+    <RootNamespace>SegelBot.Student</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Segel-Bot Student</Product>
+    <Description>Classroom announcement popup agent with Hebrew/RTL support</Description>
+  </PropertyGroup>
+</Project>
