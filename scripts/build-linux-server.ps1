@@ -40,16 +40,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Copy-Item (Join-Path $VmDeployDir 'Dockerfile.offline') -Destination $OutDir -Force
-Copy-Item (Join-Path $VmDeployDir 'docker-compose.offline.yml') -Destination $OutDir -Force
+Copy-Item (Join-Path $VmDeployDir 'docker-compose.offline.yml') -Destination (Join-Path $OutDir 'docker-compose.yml') -Force
+Copy-Item (Join-Path $VmDeployDir 'env.example') -Destination (Join-Path $OutDir '.env') -Force
 Copy-Item (Join-Path $VmDeployDir 'segel-bot.service') -Destination $OutDir -Force
 
 Write-Host ""
-Write-Host "Offline Linux VM / Docker package ready at:" -ForegroundColor Green
+Write-Host "Offline Linux VM / Docker Compose package ready at:" -ForegroundColor Green
 Write-Host "  $OutDir" -ForegroundColor White
 Write-Host ""
-Write-Host "On your offline Linux VM:" -ForegroundColor Cyan
-Write-Host "  Option A (Docker with any local base image):" -ForegroundColor White
-Write-Host "    docker build -f Dockerfile.offline --build-arg BASE_IMAGE=<local-image> -t segel-bot-server:offline ." -ForegroundColor Gray
-Write-Host "    docker compose -f docker-compose.offline.yml up -d" -ForegroundColor Gray
-Write-Host "  Option B (Direct on Linux VM, port 80, no Docker pull at all):" -ForegroundColor White
-Write-Host "    See segel-bot.service inside $OutDir" -ForegroundColor Gray
+Write-Host "On your Ubuntu 20.04 VM (Docker 24 + Compose v2):" -ForegroundColor Cyan
+Write-Host "  1. Copy $OutDir to the VM" -ForegroundColor White
+Write-Host "  2. Edit .env (set BASE_IMAGE from 'docker images' and your TEACHER_PIN)" -ForegroundColor White
+Write-Host "  3. Run: docker compose up -d --build" -ForegroundColor White

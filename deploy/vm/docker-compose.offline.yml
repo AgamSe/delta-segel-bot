@@ -1,5 +1,11 @@
 services:
   segel-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.offline
+      pull: false
+      args:
+        BASE_IMAGE: "${BASE_IMAGE:-ubuntu:20.04}"
     image: segel-bot-server:offline
     container_name: segel-bot-server
     restart: unless-stopped
@@ -7,7 +13,6 @@ services:
       - "80:3847"
     environment:
       PORT: "3847"
-      # Change this PIN and share it only with your teaching staff!
       TEACHER_PIN: "${TEACHER_PIN:-246810}"
       ALLOW_LOCALHOST_NO_AUTH: "false"
       ENABLE_DISCOVERY: "false"

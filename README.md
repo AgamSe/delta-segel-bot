@@ -22,13 +22,13 @@ Run one central Segel-Bot server on your VM on **port 80**.
 
 2. **Copy `dist/server-linux/` to your offline VM**, then pick either:
 
-   - **Run in Docker using any base image already cached on the VM** (run `docker images` on the VM to see what you have, e.g. `ubuntu:22.04` or `debian:bookworm-slim`):
+   - **Run with `docker compose` using any base image already cached on the VM** (run `docker images` on the VM to see what you have, e.g. `ubuntu:20.04` or `debian:bookworm-slim`):
      ```bash
      cd server-linux
-     docker build -f Dockerfile.offline --build-arg BASE_IMAGE=ubuntu:22.04 -t segel-bot-server:offline .
-     # Edit TEACHER_PIN in docker-compose.offline.yml first!
-     docker compose -f docker-compose.offline.yml up -d
+     nano .env   # set BASE_IMAGE to a local image from `docker images`, and set your TEACHER_PIN
+     docker compose up -d --build
      ```
+     *(Compatible with Ubuntu 20.04 LTS, Docker 24.x, and Docker Compose v2.x; `pull: false` ensures it stays 100% offline. If your only cached image is Alpine, rebuild with `.\scripts\build-linux-server.ps1 -Runtime linux-musl-x64`.)*
 
    - **Or run directly on the Linux VM with systemd (zero Docker image needed at all):**
      ```bash
