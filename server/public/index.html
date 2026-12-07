@@ -151,13 +151,28 @@
               </div>
             </div>
 
+            <div class="option-group">
+              <span class="option-label" data-i18n="targetLabel">נמענים</span>
+              <div class="segmented" role="radiogroup">
+                <label class="seg-item">
+                  <input type="radio" name="targetMode" value="all" checked />
+                  <span data-i18n="targetAll">כל התלמידים</span>
+                </label>
+                <label class="seg-item">
+                  <input type="radio" name="targetMode" value="selected" />
+                  <span id="targetSelectedTab">תלמידים נבחרים (0)</span>
+                </label>
+              </div>
+              <div id="selectedChipsBox" class="selected-chips hidden"></div>
+            </div>
+
             <div class="toggles-row">
               <label class="checkbox-label">
                 <input id="requireConfirmInput" type="checkbox" checked />
                 <span data-i18n="requireConfirmLabel">חייב לחיצה על כפתור "אישור" כדי לסגור את החלון</span>
               </label>
 
-              <label class="checkbox-label">
+              <label id="lateJoinersRow" class="checkbox-label">
                 <input id="lateJoinersInput" type="checkbox" checked />
                 <span data-i18n="lateJoinersLabel">הצג גם לתלמידים שהמחשב שלהם יידלק בהמשך</span>
               </label>
@@ -184,7 +199,7 @@
               <span id="sendTargetInfo" class="muted"></span>
               <button id="sendBtn" type="submit" class="btn btn-primary btn-lg">
                 <span aria-hidden="true">🚀</span>
-                <span data-i18n="sendBtn">שלח לכל התלמידים</span>
+                <span id="sendBtnText" data-i18n="sendBtn">שלח לכל התלמידים</span>
               </button>
             </div>
           </form>
@@ -195,6 +210,7 @@
           <div class="card-header">
             <div class="tracker-heading">
               <span class="live-badge" data-i18n="activeBadge">פעיל כעת</span>
+              <span id="activeTargetBadge" class="target-pill"></span>
               <h2 data-i18n="activeTrackerTitle">מעקב אישורים בזמן אמת</h2>
             </div>
             <div class="tracker-actions">
@@ -251,6 +267,23 @@
           <div class="card-header">
             <h2 data-i18n="studentsTitle">מחשבי התלמידים</h2>
             <span id="studentsCounterBadge" class="count-badge">0</span>
+          </div>
+          <div class="students-toolbar">
+            <input
+              id="studentSearchInput"
+              type="text"
+              dir="auto"
+              data-i18n-placeholder="searchStudentsPlaceholder"
+              placeholder="חפש מחשב או שם משתמש..."
+            />
+            <div class="students-select-actions">
+              <button id="selectOnlineBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="selectOnlineBtn">
+                בחר מחוברים
+              </button>
+              <button id="clearSelectionBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearSelectionBtn">
+                נקה בחירה
+              </button>
+            </div>
           </div>
           <div id="studentsList" class="students-list"></div>
         </div>

@@ -157,13 +157,32 @@ app.MapPost("/api/announcements", async (HttpContext ctx, CreateAnnouncementRequ
     var requireConfirm = body.RequireConfirm ?? true;
     var deliverToLateJoiners = body.DeliverToLateJoiners ?? true;
 
+    var targetIds = body.TargetClientIds?
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Select(x => x.Trim())
+        .Distinct(StringComparer.Ordinal)
+        .ToList();
+    var targetMode = string.Equals(body.TargetMode, "selected", StringComparison.OrdinalIgnoreCase) ||
+                     (targetIds is { Count: > 0 })
+        ? "selected"
+        : "all";
+
+    if (targetMode == "selected" && (targetIds is null || targetIds.Count == 0))
+    {
+        return Results.Json(
+            new { error = "Select at least one student when sending to selected students" },
+            statusCode: 400);
+    }
+
     var created = await hub.BroadcastAnnouncementAsync(
         title,
         message,
         priority,
         direction,
         requireConfirm,
-        deliverToLateJoiners);
+        deliverToLateJoiners,
+        targetMode,
+        targetMode == "selected" ? targetIds : null);
 
     return Results.Json(new { announcement = created }, statusCode: 201);
 });

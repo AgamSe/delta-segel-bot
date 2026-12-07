@@ -104,7 +104,8 @@ public sealed class AnnouncementStore
         string direction,
         bool requireConfirm,
         bool deliverToLateJoiners,
-        IReadOnlyList<StudentRecord> onlineStudents,
+        string targetMode,
+        IReadOnlyList<StudentRecord> targetStudents,
         out string? previousActiveId)
     {
         lock (_lock)
@@ -122,7 +123,7 @@ public sealed class AnnouncementStore
             }
 
             var recipients = new Dictionary<string, StudentAck>();
-            foreach (var student in onlineStudents)
+            foreach (var student in targetStudents)
             {
                 recipients[student.ClientId] = new StudentAck
                 {
@@ -133,6 +134,8 @@ public sealed class AnnouncementStore
                 };
             }
 
+            var isSelected = string.Equals(targetMode, "selected", StringComparison.Ordinal);
+
             var record = new AnnouncementRecord
             {
                 Id = Guid.NewGuid().ToString(),
@@ -141,10 +144,12 @@ public sealed class AnnouncementStore
                 Priority = priority,
                 Direction = direction,
                 RequireConfirm = requireConfirm,
-                DeliverToLateJoiners = deliverToLateJoiners,
+                TargetMode = isSelected ? "selected" : "all",
+                TargetClientIds = isSelected ? targetStudents.Select(s => s.ClientId).ToList() : null,
+                DeliverToLateJoiners = !isSelected && deliverToLateJoiners,
                 CreatedAt = now,
                 Active = true,
-                TargetCount = onlineStudents.Count,
+                TargetCount = targetStudents.Count,
                 Recipients = recipients,
             };
 
@@ -288,7 +293,16 @@ public sealed class AnnouncementStore
             {
                 return string.IsNullOrEmpty(ack.ConfirmedAt);
             }
-            return active.DeliverToLateJoiners;
+            return !string.Equals(active.TargetMode, "selected", StringComparison.Ordinal) &&
+                   active.DeliverToLateJoiners;
+        }
+    }
+
+    public bool IsRecipient(AnnouncementRecord record, string clientId)
+    {
+        lock (_lock)
+        {
+            return record.Recipients.ContainsKey(clientId);
         }
     }
 

@@ -1,5 +1,6 @@
 export type AnnouncementPriority = 'normal' | 'important' | 'urgent';
 export type TextDirection = 'auto' | 'rtl' | 'ltr';
+export type TargetMode = 'all' | 'selected';
 
 export interface StudentRecord {
   clientId: string;
@@ -35,6 +36,8 @@ export interface AnnouncementPayload {
 
 export interface AnnouncementRecord extends AnnouncementPayload {
   active: boolean;
+  targetMode: TargetMode;
+  targetClientIds?: string[];
   deliverToLateJoiners: boolean;
   dismissedAt?: string;
   targetCount: number;

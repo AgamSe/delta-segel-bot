@@ -31,13 +31,28 @@ const I18N = {
     dirLtr: 'English (LTR)',
     requireConfirmLabel: 'חייב לחיצה על כפתור "אישור" כדי לסגור את החלון',
     lateJoinersLabel: 'הצג גם לתלמידים שהמחשב שלהם יידלק בהמשך',
+    targetLabel: 'נמענים',
+    targetAll: 'כל התלמידים',
+    targetSelectedTab: (n) => `תלמידים נבחרים (${n})`,
+    selectedEmptyHint: 'סמן תלמידים מהרשימה בצד כדי לשלוח רק להם.',
+    searchStudentsPlaceholder: 'חפש מחשב או שם משתמש...',
+    selectOnlineBtn: 'בחר מחוברים',
+    clearSelectionBtn: 'נקה בחירה',
     previewCaption: 'תצוגה מקדימה של חלון התלמיד',
     previewEmpty: 'תוכן ההודעה יופיע כאן...',
     sendBtn: 'שלח לכל התלמידים',
+    sendSelectedBtn: (n) => `שלח ל-${n} תלמידים נבחרים`,
     sendingToCount: (n) =>
       n === 0
         ? 'אין כרגע מחשבי תלמידים מחוברים (ההודעה תישמר למתחברים בהמשך)'
         : `ההודעה תישלח מיידית ל-${n} מחשבים מחוברים`,
+    sendingToSelected: (n, online) =>
+      n === 0
+        ? 'בחר לפחות תלמיד אחד מהרשימה בצד'
+        : `ההודעה תישלח רק ל-${n} תלמידים נבחרים (${online} מחוברים כעת)`,
+    badgeTargetAll: 'לכל הכיתה',
+    badgeTargetSelected: (n) => `🎯 נבחרים (${n})`,
+    toastSentSelected: (n) => `ההודעה נשלחה ל-${n} תלמידים נבחרים!`,
     activeBadge: 'פעיל כעת',
     activeTrackerTitle: 'מעקב אישורים בזמן אמת',
     remindBtn: '🔔 תזכורת לממתינים',
@@ -105,13 +120,28 @@ const I18N = {
     dirLtr: 'English (LTR)',
     requireConfirmLabel: 'Require clicking "Confirm" to close the popup window',
     lateJoinersLabel: 'Also show to students whose computers boot up later',
+    targetLabel: 'Recipients',
+    targetAll: 'All Students',
+    targetSelectedTab: (n) => `Selected (${n})`,
+    selectedEmptyHint: 'Check students in the side panel to message only them.',
+    searchStudentsPlaceholder: 'Search computer or username...',
+    selectOnlineBtn: 'Select Online',
+    clearSelectionBtn: 'Clear',
     previewCaption: 'Student Popup Preview',
     previewEmpty: 'Your message will appear here...',
     sendBtn: 'Send to All Students',
+    sendSelectedBtn: (n) => `Send to ${n} Selected Student${n === 1 ? '' : 's'}`,
     sendingToCount: (n) =>
       n === 0
         ? 'No student computers online right now (will deliver to late joiners if enabled)'
         : `Will pop up immediately on ${n} connected computer${n === 1 ? '' : 's'}`,
+    sendingToSelected: (n, online) =>
+      n === 0
+        ? 'Select at least one student from the side panel'
+        : `Will send only to ${n} selected student${n === 1 ? '' : 's'} (${online} online now)`,
+    badgeTargetAll: 'All Students',
+    badgeTargetSelected: (n) => `🎯 Selected (${n})`,
+    toastSentSelected: (n) => `Announcement sent to ${n} selected student${n === 1 ? '' : 's'}!`,
     activeBadge: 'LIVE',
     activeTrackerTitle: 'Live Confirmation Tracker',
     remindBtn: '🔔 Remind Pending',
@@ -159,6 +189,9 @@ const state = {
   activeAnnouncementId: null,
   serverInfo: null,
   recipientFilter: 'all',
+  targetMode: 'all',
+  selectedClientIds: new Set(),
+  studentSearch: '',
   ws: null,
   reconnectTimer: null,
 };
@@ -255,9 +288,42 @@ function getFormValues() {
   const message = $('messageInput').value.trim();
   const priority = document.querySelector('input[name="priority"]:checked')?.value || 'normal';
   const direction = document.querySelector('input[name="direction"]:checked')?.value || 'auto';
+  const targetMode = document.querySelector('input[name="targetMode"]:checked')?.value || 'all';
   const requireConfirm = $('requireConfirmInput').checked;
-  const deliverToLateJoiners = $('lateJoinersInput').checked;
-  return { title, message, priority, direction, requireConfirm, deliverToLateJoiners };
+  const deliverToLateJoiners = targetMode === 'all' && $('lateJoinersInput').checked;
+  const targetClientIds = targetMode === 'selected' ? Array.from(state.selectedClientIds) : undefined;
+  return {
+    title,
+    message,
+    priority,
+    direction,
+    requireConfirm,
+    deliverToLateJoiners,
+    targetMode,
+    targetClientIds,
+  };
+}
+
+function setTargetMode(mode) {
+  state.targetMode = mode === 'selected' ? 'selected' : 'all';
+  const radio = document.querySelector(`input[name="targetMode"][value="${state.targetMode}"]`);
+  if (radio) radio.checked = true;
+  renderTargetControls();
+}
+
+function toggleStudentSelection(clientId) {
+  if (state.selectedClientIds.has(clientId)) {
+    state.selectedClientIds.delete(clientId);
+  } else {
+    state.selectedClientIds.add(clientId);
+    if (state.targetMode !== 'selected') {
+      state.targetMode = 'selected';
+      const radio = document.querySelector('input[name="targetMode"][value="selected"]');
+      if (radio) radio.checked = true;
+    }
+  }
+  renderStudentsList();
+  renderTargetControls();
 }
 
 function updatePreview() {
@@ -379,13 +445,78 @@ function connectWebSocket() {
   });
 }
 
+function renderTargetControls() {
+  const onlineStudents = state.students.filter((s) => s.online);
+  const selectedIds = Array.from(state.selectedClientIds);
+  const studentMap = new Map(state.students.map((s) => [s.clientId, s]));
+
+  // Prune any clientIds that no longer exist in known students
+  for (const id of selectedIds) {
+    if (!studentMap.has(id)) {
+      state.selectedClientIds.delete(id);
+    }
+  }
+
+  const validSelected = Array.from(state.selectedClientIds);
+  const selectedOnlineCount = validSelected.filter((id) => studentMap.get(id)?.online).length;
+
+  $('targetSelectedTab').textContent = t('targetSelectedTab', validSelected.length);
+
+  const chipsBox = $('selectedChipsBox');
+  const lateJoinersRow = $('lateJoinersRow');
+  const sendBtn = $('sendBtn');
+  const sendBtnText = $('sendBtnText');
+
+  if (state.targetMode === 'selected') {
+    chipsBox.classList.remove('hidden');
+    lateJoinersRow.classList.add('hidden');
+
+    if (validSelected.length === 0) {
+      chipsBox.innerHTML = `<span class="muted" style="font-size:0.84rem">${escapeHtml(t('selectedEmptyHint'))}</span>`;
+      sendBtn.disabled = true;
+    } else {
+      chipsBox.innerHTML = validSelected
+        .map((id) => {
+          const s = studentMap.get(id);
+          const label = s ? `${s.machineName} (${s.username})` : id;
+          return `<span class="student-chip">
+            <span>${escapeHtml(label)}</span>
+            <button type="button" class="chip-remove" data-remove-id="${escapeHtml(id)}" aria-label="Remove">✕</button>
+          </span>`;
+        })
+        .join('');
+
+      chipsBox.querySelectorAll('[data-remove-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-remove-id');
+          if (id) {
+            state.selectedClientIds.delete(id);
+            renderStudentsList();
+            renderTargetControls();
+          }
+        });
+      });
+      sendBtn.disabled = false;
+    }
+
+    sendBtnText.textContent = t('sendSelectedBtn', validSelected.length);
+    $('sendTargetInfo').textContent = t('sendingToSelected', validSelected.length, selectedOnlineCount);
+  } else {
+    chipsBox.classList.add('hidden');
+    lateJoinersRow.classList.remove('hidden');
+    sendBtn.disabled = false;
+    sendBtnText.textContent = t('sendBtn');
+    $('sendTargetInfo').textContent = t('sendingToCount', onlineStudents.length);
+  }
+}
+
 function renderAll() {
   const onlineStudents = state.students.filter((s) => s.online);
   $('onlineCountTop').textContent = String(onlineStudents.length);
   $('studentsCounterBadge').textContent = `${onlineStudents.length} / ${state.students.length}`;
-  $('sendTargetInfo').textContent = t('sendingToCount', onlineStudents.length);
 
   renderStudentsList();
+  renderTargetControls();
   renderActiveTracker();
   renderHistory();
 }
@@ -397,11 +528,28 @@ function renderStudentsList() {
     return;
   }
 
-  container.innerHTML = state.students
-    .map(
-      (s) => `
-      <div class="student-item ${s.online ? '' : 'offline'}">
+  const query = state.studentSearch.trim().toLowerCase();
+  const visible = query
+    ? state.students.filter(
+        (s) =>
+          s.machineName.toLowerCase().includes(query) ||
+          s.username.toLowerCase().includes(query) ||
+          s.ip.toLowerCase().includes(query)
+      )
+    : state.students;
+
+  if (visible.length === 0) {
+    container.innerHTML = `<div class="empty-state">${escapeHtml(t('noRecipientsMatch'))}</div>`;
+    return;
+  }
+
+  container.innerHTML = visible
+    .map((s) => {
+      const checked = state.selectedClientIds.has(s.clientId);
+      return `
+      <div class="student-item ${s.online ? '' : 'offline'} ${checked ? 'selected' : ''}" data-student-id="${escapeHtml(s.clientId)}">
         <div class="student-meta">
+          <input type="checkbox" class="student-checkbox" ${checked ? 'checked' : ''} tabindex="-1" />
           <span class="dot ${s.online ? 'dot-online' : 'dot-offline'}"></span>
           <div>
             <div class="student-pc">${escapeHtml(s.machineName)}</div>
@@ -409,9 +557,20 @@ function renderStudentsList() {
           </div>
         </div>
         <div class="student-ip">${escapeHtml(s.ip)}</div>
-      </div>`
-    )
+      </div>`;
+    })
     .join('');
+
+  container.querySelectorAll('[data-student-id]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      const id = row.getAttribute('data-student-id');
+      if (!id) return;
+      if (e.target && e.target.tagName === 'INPUT') {
+        e.stopPropagation();
+      }
+      toggleStudentSelection(id);
+    });
+  });
 }
 
 function renderActiveTracker() {
@@ -434,6 +593,11 @@ function renderActiveTracker() {
 
   const recipients = Object.values(active.recipients || {});
   const total = recipients.length;
+
+  $('activeTargetBadge').textContent =
+    active.targetMode === 'selected'
+      ? t('badgeTargetSelected', total)
+      : t('badgeTargetAll');
   const confirmed = recipients.filter((r) => Boolean(r.confirmedAt)).length;
   const percent = total > 0 ? Math.round((confirmed / total) * 100) : 0;
 
@@ -512,7 +676,12 @@ function renderHistory() {
       return `
         <div class="history-item">
           <div class="history-top">
-            <strong>${escapeHtml(a.title || formatDateTime(a.createdAt))}</strong>
+            <div>
+              <strong>${escapeHtml(a.title || formatDateTime(a.createdAt))}</strong>
+              <span class="target-pill" style="margin-inline-start:6px">
+                ${escapeHtml(a.targetMode === 'selected' ? t('badgeTargetSelected', total) : t('badgeTargetAll'))}
+              </span>
+            </div>
             <span class="badge ${total > 0 && confirmed === total ? 'badge-confirmed' : 'badge-pending'}">
               ${escapeHtml(t('confirmedSummary', confirmed, total))}
             </span>
@@ -594,6 +763,29 @@ function setupEvents() {
     el.addEventListener('change', updatePreview);
   });
 
+  document.querySelectorAll('input[name="targetMode"]').forEach((el) => {
+    el.addEventListener('change', () => setTargetMode(el.value));
+  });
+
+  $('studentSearchInput').addEventListener('input', (e) => {
+    state.studentSearch = e.target.value || '';
+    renderStudentsList();
+  });
+
+  $('selectOnlineBtn').addEventListener('click', () => {
+    for (const s of state.students) {
+      if (s.online) state.selectedClientIds.add(s.clientId);
+    }
+    setTargetMode('selected');
+    renderStudentsList();
+  });
+
+  $('clearSelectionBtn').addEventListener('click', () => {
+    state.selectedClientIds.clear();
+    setTargetMode('all');
+    renderStudentsList();
+  });
+
   $('messageInput').addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -605,6 +797,9 @@ function setupEvents() {
     e.preventDefault();
     const payload = getFormValues();
     if (!payload.message) return;
+    if (payload.targetMode === 'selected' && (!payload.targetClientIds || payload.targetClientIds.length === 0)) {
+      return;
+    }
 
     const btn = $('sendBtn');
     btn.disabled = true;
@@ -617,12 +812,16 @@ function setupEvents() {
         $('titleInput').value = '';
         $('messageInput').value = '';
         updatePreview();
-        showToast(t('toastSent'));
+        showToast(
+          payload.targetMode === 'selected'
+            ? t('toastSentSelected', payload.targetClientIds.length)
+            : t('toastSent')
+        );
       }
     } catch {
       // handled by apiFetch
     } finally {
-      btn.disabled = false;
+      renderTargetControls();
     }
   });
 

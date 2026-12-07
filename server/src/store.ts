@@ -5,6 +5,7 @@ import type {
   AnnouncementPriority,
   AnnouncementRecord,
   StudentRecord,
+  TargetMode,
   TextDirection,
 } from './types.js';
 
@@ -80,7 +81,8 @@ export class AnnouncementStore {
     direction: TextDirection;
     requireConfirm: boolean;
     deliverToLateJoiners: boolean;
-    onlineStudents: StudentRecord[];
+    targetMode: TargetMode;
+    targetStudents: StudentRecord[];
   }): AnnouncementRecord {
     const now = new Date().toISOString();
 
@@ -93,7 +95,7 @@ export class AnnouncementStore {
     }
 
     const recipients: AnnouncementRecord['recipients'] = {};
-    for (const student of params.onlineStudents) {
+    for (const student of params.targetStudents) {
       recipients[student.clientId] = {
         clientId: student.clientId,
         machineName: student.machineName,
@@ -102,6 +104,11 @@ export class AnnouncementStore {
       };
     }
 
+    const targetClientIds =
+      params.targetMode === 'selected'
+        ? params.targetStudents.map((s) => s.clientId)
+        : undefined;
+
     const record: AnnouncementRecord = {
       id: crypto.randomUUID(),
       title: params.title.trim(),
@@ -109,10 +116,12 @@ export class AnnouncementStore {
       priority: params.priority,
       direction: params.direction,
       requireConfirm: params.requireConfirm,
-      deliverToLateJoiners: params.deliverToLateJoiners,
+      targetMode: params.targetMode,
+      ...(targetClientIds ? { targetClientIds } : {}),
+      deliverToLateJoiners: params.targetMode === 'all' && params.deliverToLateJoiners,
       createdAt: now,
       active: true,
-      targetCount: params.onlineStudents.length,
+      targetCount: params.targetStudents.length,
       recipients,
     };
 

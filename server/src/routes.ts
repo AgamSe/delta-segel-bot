@@ -4,7 +4,7 @@ import express from 'express';
 import { isLocalhostIp, type ServerConfig } from './config.js';
 import type { ClassroomHub } from './hub.js';
 import type { AnnouncementStore } from './store.js';
-import type { AnnouncementPriority, TextDirection } from './types.js';
+import type { AnnouncementPriority, TargetMode, TextDirection } from './types.js';
 
 const VALID_PRIORITIES = new Set<AnnouncementPriority>(['normal', 'important', 'urgent']);
 const VALID_DIRECTIONS = new Set<TextDirection>(['auto', 'rtl', 'ltr']);
@@ -137,6 +137,22 @@ export function createApiRouter(
     const requireConfirm = req.body?.requireConfirm !== false;
     const deliverToLateJoiners = req.body?.deliverToLateJoiners !== false;
 
+    const rawTargetIds = Array.isArray(req.body?.targetClientIds)
+      ? (req.body.targetClientIds as unknown[])
+          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          .map((x) => x.trim())
+      : undefined;
+    const requestedMode = req.body?.targetMode === 'selected' ? 'selected' : 'all';
+    const targetMode: TargetMode =
+      requestedMode === 'selected' || (rawTargetIds && rawTargetIds.length > 0)
+        ? 'selected'
+        : 'all';
+
+    if (targetMode === 'selected' && (!rawTargetIds || rawTargetIds.length === 0)) {
+      res.status(400).json({ error: 'Select at least one student when sending to selected students' });
+      return;
+    }
+
     const created = hub.broadcastAnnouncement({
       title: rawTitle.slice(0, 160),
       message: rawMessage,
@@ -144,6 +160,8 @@ export function createApiRouter(
       direction,
       requireConfirm,
       deliverToLateJoiners,
+      targetMode,
+      targetClientIds: targetMode === 'selected' ? rawTargetIds : undefined,
     });
 
     res.status(201).json({ announcement: created });

@@ -108,6 +108,13 @@ public sealed class AnnouncementRecord
     [JsonPropertyName("active")]
     public bool Active { get; set; }
 
+    [JsonPropertyName("targetMode")]
+    public string TargetMode { get; set; } = "all";
+
+    [JsonPropertyName("targetClientIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? TargetClientIds { get; set; }
+
     [JsonPropertyName("deliverToLateJoiners")]
     public bool DeliverToLateJoiners { get; set; } = true;
 
@@ -213,6 +220,12 @@ public sealed class CreateAnnouncementRequest
 
     [JsonPropertyName("deliverToLateJoiners")]
     public bool? DeliverToLateJoiners { get; set; }
+
+    [JsonPropertyName("targetMode")]
+    public string? TargetMode { get; set; }
+
+    [JsonPropertyName("targetClientIds")]
+    public List<string>? TargetClientIds { get; set; }
 }
 
 public sealed class VerifyAuthRequest

@@ -284,4 +284,102 @@ describe('Segel-Bot Server', () => {
     assert.equal(reply.service, 'segel-bot');
     assert.equal(reply.port, server.port);
   });
+
+  it('sends targeted announcements only to selected students and excludes others', async () => {
+    const dataDir = createTempDir();
+    const server = await startServer({
+      port: 0,
+      enableDiscovery: false,
+      dataDir,
+      teacherPassword: 'Segel!2026@#',
+      allowLocalhostNoAuth: true,
+    });
+    activeServers.push(server);
+
+    const baseHttp = `http://127.0.0.1:${server.port}`;
+    const baseWs = `ws://127.0.0.1:${server.port}`;
+
+    const studentA = await openWs(`${baseWs}/ws/student`);
+    const studentB = await openWs(`${baseWs}/ws/student`);
+
+    const regAP = waitForMessage<{ type: string; clientId: string }>(studentA);
+    studentA.send(JSON.stringify({ type: 'register', machineName: 'PC-A', username: 'אלי' }));
+    const regA = await regAP;
+
+    const regBP = waitForMessage<{ type: string; clientId: string }>(studentB);
+    studentB.send(JSON.stringify({ type: 'register', machineName: 'PC-B', username: 'גיא' }));
+    await regBP;
+
+    let studentBReceivedAnnouncement = false;
+    studentB.on('message', (raw) => {
+      const m = JSON.parse(raw.toString('utf8')) as { type: string };
+      if (m.type === 'announcement') studentBReceivedAnnouncement = true;
+    });
+
+    // Reject empty selected list
+    const badRes = await fetch(`${baseHttp}/api/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        message: 'הודעה פרטית',
+        targetMode: 'selected',
+        targetClientIds: [],
+      }),
+    });
+    assert.equal(badRes.status, 400);
+
+    // Send only to studentA
+    const annAP = waitForMessage<{ type: string; announcement: { id: string; message: string } }>(
+      studentA,
+      (m) => m.type === 'announcement'
+    );
+
+    const createRes = await fetch(`${baseHttp}/api/announcements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        title: 'הודעה אישית',
+        message: 'אלי, נא לגשת לשולחן המורה.',
+        targetMode: 'selected',
+        targetClientIds: [regA.clientId],
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const { announcement } = (await createRes.json()) as {
+      announcement: { id: string; targetMode: string; targetCount: number; recipients: Record<string, unknown> };
+    };
+    assert.equal(announcement.targetMode, 'selected');
+    assert.equal(announcement.targetCount, 1);
+    assert.ok(announcement.recipients[regA.clientId]);
+
+    const annA = await annAP;
+    assert.equal(annA.announcement.message, 'אלי, נא לגשת לשולחן המורה.');
+
+    // Late joiner must NOT receive a targeted announcement
+    const studentC = await openWs(`${baseWs}/ws/student`);
+    let studentCReceivedAnnouncement = false;
+    studentC.on('message', (raw) => {
+      const m = JSON.parse(raw.toString('utf8')) as { type: string };
+      if (m.type === 'announcement') studentCReceivedAnnouncement = true;
+    });
+    const regCP = waitForMessage<{ type: string }>(studentC, (m) => m.type === 'registered');
+    studentC.send(JSON.stringify({ type: 'register', machineName: 'PC-C', username: 'דנה' }));
+    await regCP;
+
+    // Remind must also only target studentA (1), not studentB or studentC
+    const remindRes = await fetch(`${baseHttp}/api/announcements/${announcement.id}/remind`, {
+      method: 'POST',
+    });
+    assert.equal(remindRes.status, 200);
+    const remindData = (await remindRes.json()) as { resentCount: number };
+    assert.equal(remindData.resentCount, 1);
+
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(studentBReceivedAnnouncement, false);
+    assert.equal(studentCReceivedAnnouncement, false);
+
+    studentA.close();
+    studentB.close();
+    studentC.close();
+  });
 });

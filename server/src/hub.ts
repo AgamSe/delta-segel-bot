@@ -11,6 +11,7 @@ import type {
   StudentInboundMessage,
   StudentOutboundMessage,
   StudentRecord,
+  TargetMode,
   TeacherStateMessage,
   TextDirection,
 } from './types.js';
@@ -181,12 +182,14 @@ export class ClassroomHub {
           serverTime: now,
         });
 
-        // Deliver active announcement if student hasn't confirmed it yet
+        // Deliver active announcement if student is targeted and hasn't confirmed it yet
         const active = this.store.getActiveAnnouncement();
         if (active) {
           const ack = active.recipients[clientId];
+          const isTargetedLateJoiner =
+            active.targetMode !== 'selected' && active.deliverToLateJoiners;
           const shouldDeliver =
-            (ack && !ack.confirmedAt) || (!ack && active.deliverToLateJoiners);
+            (ack && !ack.confirmedAt) || (!ack && isTargetedLateJoiner);
           if (shouldDeliver) {
             this.store.recordRecipientJoined(active.id, record);
             this.sendToStudent(ws, {
@@ -281,14 +284,33 @@ export class ClassroomHub {
     direction: TextDirection;
     requireConfirm: boolean;
     deliverToLateJoiners: boolean;
+    targetMode: TargetMode;
+    targetClientIds?: string[];
   }): AnnouncementRecord {
     const previousActive = this.store.getActiveAnnouncement();
+    const targetSet =
+      params.targetMode === 'selected' && Array.isArray(params.targetClientIds)
+        ? new Set(params.targetClientIds)
+        : null;
+
+    const targetStudents: StudentRecord[] = targetSet
+      ? Array.from(targetSet)
+          .map((id) => this.students.get(id)?.record ?? this.knownStudents.get(id))
+          .filter((s): s is StudentRecord => Boolean(s))
+      : this.getOnlineStudents();
+
     const record = this.store.createAnnouncement({
-      ...params,
-      onlineStudents: this.getOnlineStudents(),
+      title: params.title,
+      message: params.message,
+      priority: params.priority,
+      direction: params.direction,
+      requireConfirm: params.requireConfirm,
+      deliverToLateJoiners: params.deliverToLateJoiners,
+      targetMode: params.targetMode,
+      targetStudents,
     });
 
-    // If there was a prior active announcement, dismiss it on clients before showing the new one
+    // Dismiss any prior active announcement on connected clients
     if (previousActive) {
       for (const student of this.students.values()) {
         this.sendToStudent(student.ws, {
@@ -299,7 +321,8 @@ export class ClassroomHub {
     }
 
     const payload = toPayload(record);
-    for (const student of this.students.values()) {
+    for (const [clientId, student] of this.students.entries()) {
+      if (targetSet && !targetSet.has(clientId)) continue;
       this.sendToStudent(student.ws, {
         type: 'announcement',
         announcement: payload,
@@ -319,6 +342,7 @@ export class ClassroomHub {
 
     for (const [clientId, student] of this.students.entries()) {
       const ack = record.recipients[clientId];
+      if (record.targetMode === 'selected' && !ack) continue;
       if (!ack || !ack.confirmedAt) {
         this.store.recordRecipientJoined(record.id, student.record);
         this.sendToStudent(student.ws, {

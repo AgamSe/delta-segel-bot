@@ -254,8 +254,36 @@ public sealed class ClassroomHub
         string priority,
         string direction,
         bool requireConfirm,
-        bool deliverToLateJoiners)
+        bool deliverToLateJoiners,
+        string targetMode,
+        IReadOnlyList<string>? targetClientIds)
     {
+        HashSet<string>? targetSet = null;
+        List<StudentRecord> targetStudents;
+
+        if (string.Equals(targetMode, "selected", StringComparison.Ordinal) &&
+            targetClientIds is { Count: > 0 })
+        {
+            targetSet = new HashSet<string>(targetClientIds, StringComparer.Ordinal);
+            targetStudents = new List<StudentRecord>();
+            foreach (var id in targetSet)
+            {
+                if (_students.TryGetValue(id, out var online))
+                {
+                    targetStudents.Add(online.Record);
+                }
+                else if (_knownStudents.TryGetValue(id, out var known))
+                {
+                    targetStudents.Add(known);
+                }
+            }
+        }
+        else
+        {
+            targetMode = "all";
+            targetStudents = GetOnlineStudents();
+        }
+
         var record = _store.CreateAnnouncement(
             title,
             message,
@@ -263,14 +291,15 @@ public sealed class ClassroomHub
             direction,
             requireConfirm,
             deliverToLateJoiners,
-            GetOnlineStudents(),
+            targetMode,
+            targetStudents,
             out var previousActiveId);
 
-        var students = _students.Values.ToList();
+        var students = _students.ToList();
 
         if (!string.IsNullOrEmpty(previousActiveId))
         {
-            var dismissTasks = students.Select(s => s.Conn.SendJsonAsync(new
+            var dismissTasks = students.Select(kvp => kvp.Value.Conn.SendJsonAsync(new
             {
                 type = "dismiss",
                 announcementId = previousActiveId,
@@ -279,11 +308,13 @@ public sealed class ClassroomHub
         }
 
         var payload = record.ToPayload();
-        var sendTasks = students.Select(s => s.Conn.SendJsonAsync(new
-        {
-            type = "announcement",
-            announcement = payload,
-        }));
+        var sendTasks = students
+            .Where(kvp => targetSet is null || targetSet.Contains(kvp.Key))
+            .Select(kvp => kvp.Value.Conn.SendJsonAsync(new
+            {
+                type = "announcement",
+                announcement = payload,
+            }));
         await Task.WhenAll(sendTasks);
 
         await BroadcastTeacherStateAsync();
@@ -295,12 +326,18 @@ public sealed class ClassroomHub
         var record = _store.GetActiveById(announcementId);
         if (record is null) return null;
 
+        var isSelected = string.Equals(record.TargetMode, "selected", StringComparison.Ordinal);
         var payload = record.ToPayload();
         var tasks = new List<Task>();
         var count = 0;
 
         foreach (var (clientId, student) in _students)
         {
+            if (isSelected && !_store.IsRecipient(record, clientId))
+            {
+                continue;
+            }
+
             if (!_store.IsConfirmed(record, clientId))
             {
                 _store.RecordRecipientJoined(record.Id, student.Record);
