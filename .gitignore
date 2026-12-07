@@ -6,9 +6,12 @@ server/data/
 .env
 .env.local
 
-# .NET / Student Client
+# .NET / Student Client & Standalone Teacher Server
 student-client/bin/
 student-client/obj/
+teacher-server/bin/
+teacher-server/obj/
+teacher-server/data/
 *.user
 *.suo
 .vs/

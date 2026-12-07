@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SegelBotServer</AssemblyName>
+    <RootNamespace>SegelBot.Server</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Segel-Bot Teacher Server</Product>
+    <Description>Zero-dependency standalone teacher server for Segel-Bot classroom announcements</Description>
+  </PropertyGroup>
+
+  <!-- Embed the shared Hebrew/RTL teacher dashboard directly into the single-file executable -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\server\public\index.html" LogicalName="SegelBot.Server.Public.index.html" />
+    <EmbeddedResource Include="..\server\public\styles.css" LogicalName="SegelBot.Server.Public.styles.css" />
+    <EmbeddedResource Include="..\server\public\app.js" LogicalName="SegelBot.Server.Public.app.js" />
+  </ItemGroup>
+</Project>
