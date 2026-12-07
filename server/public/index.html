@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Segel-Bot — לוח הודעות לכיתה</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Remote Teacher PIN Overlay -->
+  <div id="pinOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card pin-card">
+      <div class="modal-icon">🔐</div>
+      <h2 data-i18n="pinTitle">נדרש קוד מורה</h2>
+      <p class="muted" data-i18n="pinSubtitle">הזן את קוד המורה (PIN) המוצג בחלון השרת כדי לשלוח הודעות ממכשיר אחר ברשת.</p>
+      <form id="pinForm" class="pin-form">
+        <input
+          id="pinInput"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="16"
+          placeholder="••••••"
+          dir="ltr"
+          required
+        />
+        <button type="submit" class="btn btn-primary" data-i18n="pinSubmit">כניסה</button>
+      </form>
+      <p id="pinError" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- Server Info / Setup Modal -->
+  <div id="infoModal" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="networkInfoTitle">פרטי חיבור ורשת</h2>
+        <button id="closeInfoModal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="serverInfoBody" class="info-body"></div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">📢</div>
+        <div>
+          <h1 class="brand-title">Segel-Bot</h1>
+          <span class="brand-sub" data-i18n="appSubtitle">מערכת הודעות מיידיות לכיתה</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="wsStatusPill" class="status-pill status-connecting">
+          <span class="dot"></span>
+          <span id="wsStatusText" data-i18n="statusConnecting">מתחבר...</span>
+        </div>
+
+        <div class="stat-pill">
+          <span class="dot dot-online"></span>
+          <strong id="onlineCountTop">0</strong>
+          <span data-i18n="onlineComputers">מחשבים מחוברים</span>
+        </div>
+
+        <button id="networkInfoBtn" class="btn btn-ghost" type="button">
+          <span aria-hidden="true">🌐</span>
+          <span data-i18n="networkInfoBtn">פרטי רשת</span>
+        </button>
+
+        <button id="langToggleBtn" class="btn btn-ghost" type="button">English</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    <div class="layout-grid">
+      <!-- Primary Column -->
+      <section class="main-col">
+        <!-- Compose Announcement Card -->
+        <div class="card composer-card">
+          <div class="card-header">
+            <h2 data-i18n="composeTitle">שליחת הודעה חדשה</h2>
+            <span class="hint" data-i18n="shortcutHint">Ctrl + Enter לשליחה מהירה</span>
+          </div>
+
+          <form id="announceForm" class="composer-form">
+            <div class="field">
+              <label for="titleInput" data-i18n="titleLabel">כותרת (אופציונלי)</label>
+              <input
+                id="titleInput"
+                type="text"
+                maxlength="160"
+                dir="auto"
+                data-i18n-placeholder="titlePlaceholder"
+                placeholder="למשל: הודעה חשובה לפני ההפסקה"
+              />
+            </div>
+
+            <div class="field">
+              <label for="messageInput" data-i18n="messageLabel">תוכן ההודעה</label>
+              <textarea
+                id="messageInput"
+                rows="4"
+                maxlength="4000"
+                dir="auto"
+                required
+                data-i18n-placeholder="messagePlaceholder"
+                placeholder="כתוב כאן את ההודעה שתופיע על מסכי כל התלמידים..."
+              ></textarea>
+            </div>
+
+            <div class="options-row">
+              <div class="option-group">
+                <span class="option-label" data-i18n="priorityLabel">רמת דחיפות</span>
+                <div class="segmented" role="radiogroup">
+                  <label class="seg-item">
+                    <input type="radio" name="priority" value="normal" checked />
+                    <span data-i18n="priorityNormal">רגילה</span>
+                  </label>
+                  <label class="seg-item seg-important">
+                    <input type="radio" name="priority" value="important" />
+                    <span data-i18n="priorityImportant">חשובה</span>
+                  </label>
+                  <label class="seg-item seg-urgent">
+                    <input type="radio" name="priority" value="urgent" />
+                    <span data-i18n="priorityUrgent">דחופה</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="option-group">
+                <span class="option-label" data-i18n="directionLabel">כיוון טקסט</span>
+                <div class="segmented" role="radiogroup">
+                  <label class="seg-item">
+                    <input type="radio" name="direction" value="auto" checked />
+                    <span data-i18n="dirAuto">אוטומטי</span>
+                  </label>
+                  <label class="seg-item">
+                    <input type="radio" name="direction" value="rtl" />
+                    <span data-i18n="dirRtl">עברית (RTL)</span>
+                  </label>
+                  <label class="seg-item">
+                    <input type="radio" name="direction" value="ltr" />
+                    <span data-i18n="dirLtr">English (LTR)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggles-row">
+              <label class="checkbox-label">
+                <input id="requireConfirmInput" type="checkbox" checked />
+                <span data-i18n="requireConfirmLabel">חייב לחיצה על כפתור "אישור" כדי לסגור את החלון</span>
+              </label>
+
+              <label class="checkbox-label">
+                <input id="lateJoinersInput" type="checkbox" checked />
+                <span data-i18n="lateJoinersLabel">הצג גם לתלמידים שהמחשב שלהם יידלק בהמשך</span>
+              </label>
+            </div>
+
+            <!-- Live Preview -->
+            <div class="preview-wrapper">
+              <div class="preview-caption" data-i18n="previewCaption">תצוגה מקדימה של חלון התלמיד</div>
+              <div id="popupPreview" class="popup-preview priority-normal" dir="rtl">
+                <div class="popup-preview-bar">
+                  <span id="previewBadge">הודעה מהמורה</span>
+                </div>
+                <div class="popup-preview-body">
+                  <div id="previewTitle" class="popup-preview-title hidden"></div>
+                  <div id="previewMessage" class="popup-preview-msg muted">תוכן ההודעה יופיע כאן...</div>
+                </div>
+                <div class="popup-preview-footer">
+                  <span id="previewConfirmBtn" class="fake-confirm-btn">אישור — קראתי ✓</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer-footer">
+              <span id="sendTargetInfo" class="muted"></span>
+              <button id="sendBtn" type="submit" class="btn btn-primary btn-lg">
+                <span aria-hidden="true">🚀</span>
+                <span data-i18n="sendBtn">שלח לכל התלמידים</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Active Announcement Tracker -->
+        <div id="activeCard" class="card tracker-card hidden">
+          <div class="card-header">
+            <div class="tracker-heading">
+              <span class="live-badge" data-i18n="activeBadge">פעיל כעת</span>
+              <h2 data-i18n="activeTrackerTitle">מעקב אישורים בזמן אמת</h2>
+            </div>
+            <div class="tracker-actions">
+              <button id="remindBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="remindBtn">
+                🔔 תזכורת לממתינים
+              </button>
+              <button id="dismissBtn" class="btn btn-danger-outline btn-sm" type="button" data-i18n="dismissBtn">
+                ✕ סגור אצל כולם
+              </button>
+            </div>
+          </div>
+
+          <div id="activeMessageBox" class="active-msg-box"></div>
+
+          <div class="progress-section">
+            <div class="progress-stats">
+              <div class="big-counter">
+                <span id="confirmedCount">0</span>
+                <span class="counter-sep">/</span>
+                <span id="totalTargetCount">0</span>
+                <span class="counter-label" data-i18n="confirmedLabel">אישרו קריאה</span>
+              </div>
+              <div id="confirmedPercent" class="percent-badge">0%</div>
+            </div>
+            <div class="progress-track">
+              <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all" type="button" data-i18n="filterAll">הכל</button>
+            <button class="filter-btn" data-filter="pending" type="button" data-i18n="filterPending">ממתינים לאישור</button>
+            <button class="filter-btn" data-filter="confirmed" type="button" data-i18n="filterConfirmed">אישרו</button>
+          </div>
+
+          <div id="recipientsList" class="recipients-list"></div>
+        </div>
+
+        <!-- History Card -->
+        <div class="card history-card">
+          <div class="card-header">
+            <h2 data-i18n="historyTitle">היסטוריית הודעות</h2>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">
+              נקה היסטוריה
+            </button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- Side Column: Connected Students -->
+      <aside class="side-col">
+        <div class="card students-card">
+          <div class="card-header">
+            <h2 data-i18n="studentsTitle">מחשבי התלמידים</h2>
+            <span id="studentsCounterBadge" class="count-badge">0</span>
+          </div>
+          <div id="studentsList" class="students-list"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

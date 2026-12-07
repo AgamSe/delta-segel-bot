@@ -1,0 +1,710 @@
+const I18N = {
+  he: {
+    dir: 'rtl',
+    toggleLabel: 'English',
+    appSubtitle: 'מערכת הודעות מיידיות לכיתה',
+    statusConnecting: 'מתחבר...',
+    statusConnected: 'מחובר',
+    statusDisconnected: 'מנותק — מתחבר מחדש...',
+    onlineComputers: 'מחשבים מחוברים',
+    networkInfoBtn: 'פרטי רשת',
+    networkInfoTitle: 'פרטי חיבור ורשת',
+    pinTitle: 'נדרש קוד מורה',
+    pinSubtitle: 'הזן את קוד המורה (PIN) המוצג בחלון השרת כדי לשלוח הודעות ממכשיר אחר ברשת.',
+    pinSubmit: 'כניסה',
+    pinInvalid: 'קוד מורה שגוי, נסה שנית.',
+    composeTitle: 'שליחת הודעה חדשה',
+    shortcutHint: 'Ctrl + Enter לשליחה מהירה',
+    titleLabel: 'כותרת (אופציונלי)',
+    titlePlaceholder: 'למשל: הודעה חשובה לפני ההפסקה',
+    messageLabel: 'תוכן ההודעה',
+    messagePlaceholder: 'כתוב כאן את ההודעה שתופיע על מסכי כל התלמידים...',
+    priorityLabel: 'רמת דחיפות',
+    priorityNormal: 'רגילה',
+    priorityImportant: 'חשובה',
+    priorityUrgent: 'דחופה',
+    directionLabel: 'כיוון טקסט',
+    dirAuto: 'אוטומטי',
+    dirRtl: 'עברית (RTL)',
+    dirLtr: 'English (LTR)',
+    requireConfirmLabel: 'חייב לחיצה על כפתור "אישור" כדי לסגור את החלון',
+    lateJoinersLabel: 'הצג גם לתלמידים שהמחשב שלהם יידלק בהמשך',
+    previewCaption: 'תצוגה מקדימה של חלון התלמיד',
+    previewEmpty: 'תוכן ההודעה יופיע כאן...',
+    sendBtn: 'שלח לכל התלמידים',
+    sendingToCount: (n) =>
+      n === 0
+        ? 'אין כרגע מחשבי תלמידים מחוברים (ההודעה תישמר למתחברים בהמשך)'
+        : `ההודעה תישלח מיידית ל-${n} מחשבים מחוברים`,
+    activeBadge: 'פעיל כעת',
+    activeTrackerTitle: 'מעקב אישורים בזמן אמת',
+    remindBtn: '🔔 תזכורת לממתינים',
+    dismissBtn: '✕ סגור אצל כולם',
+    confirmedLabel: 'אישרו קריאה',
+    filterAll: 'הכל',
+    filterPending: 'ממתינים לאישור',
+    filterConfirmed: 'אישרו',
+    historyTitle: 'היסטוריית הודעות',
+    clearHistoryBtn: 'נקה היסטוריה',
+    studentsTitle: 'מחשבי התלמידים',
+    noStudents: 'עדיין אין מחשבי תלמידים מחוברים.\nהפעל את קובץ ההתקנה במחשבי הכיתה והם יופיעו כאן אוטומטית.',
+    noHistory: 'עדיין לא נשלחו הודעות.',
+    noRecipientsMatch: 'אין תלמידים בסינון זה.',
+    statusConfirmed: (time) => `אישר/ה • ${time}`,
+    statusDelivered: 'מוצג על המסך',
+    statusPending: 'ממתין...',
+    onlineLabel: 'מחובר',
+    offlineLabel: 'מנותק',
+    reuseBtn: 'טען לעורך',
+    confirmedSummary: (c, t) => `${c} / ${t} אישרו`,
+    toastSent: 'ההודעה נשלחה לכל התלמידים!',
+    toastDismissed: 'החלון נסגר אצל כל התלמידים.',
+    toastReminded: (n) => (n > 0 ? `נשלחה תזכורת ל-${n} תלמידים ממתינים.` : 'כולם כבר אישרו!'),
+    toastCleared: 'ההיסטוריה נוקתה.',
+    infoUrlsLabel: 'כתובות השרת ברשת המקומית (LAN):',
+    infoDiscoveryLabel: 'זיהוי אוטומטי ברשת (UDP):',
+    infoPinLabel: 'קוד מורה (PIN) לגישה ממכשירים אחרים:',
+    infoTip: 'מחשבי התלמידים מזהים את השרת אוטומטית ברשת המקומית. במקרה שהרשת חוסמת Broadcast, הגדר את אחת הכתובות למעלה בקובץ config.json.',
+    popupBadgeNormal: 'הודעה מהמורה',
+    popupBadgeImportant: 'הודעה חשובה מהמורה',
+    popupBadgeUrgent: 'הודעה דחופה מהמורה',
+    popupConfirmHe: 'אישור — קראתי ✓',
+    popupConfirmEn: 'Confirm — Got it ✓',
+  },
+  en: {
+    dir: 'ltr',
+    toggleLabel: 'עברית',
+    appSubtitle: 'Instant Classroom Announcements',
+    statusConnecting: 'Connecting...',
+    statusConnected: 'Connected',
+    statusDisconnected: 'Disconnected — reconnecting...',
+    onlineComputers: 'Computers Online',
+    networkInfoBtn: 'Network Info',
+    networkInfoTitle: 'Network & Setup Info',
+    pinTitle: 'Teacher PIN Required',
+    pinSubtitle: 'Enter the teacher PIN shown in the server console to manage announcements from another device.',
+    pinSubmit: 'Sign In',
+    pinInvalid: 'Invalid PIN, please try again.',
+    composeTitle: 'Send New Announcement',
+    shortcutHint: 'Ctrl + Enter to send quickly',
+    titleLabel: 'Title (optional)',
+    titlePlaceholder: 'e.g. Important notice before break',
+    messageLabel: 'Announcement Message',
+    messagePlaceholder: 'Write the message that will pop up on all student computers...',
+    priorityLabel: 'Urgency',
+    priorityNormal: 'Normal',
+    priorityImportant: 'Important',
+    priorityUrgent: 'Urgent',
+    directionLabel: 'Text Direction',
+    dirAuto: 'Auto',
+    dirRtl: 'Hebrew (RTL)',
+    dirLtr: 'English (LTR)',
+    requireConfirmLabel: 'Require clicking "Confirm" to close the popup window',
+    lateJoinersLabel: 'Also show to students whose computers boot up later',
+    previewCaption: 'Student Popup Preview',
+    previewEmpty: 'Your message will appear here...',
+    sendBtn: 'Send to All Students',
+    sendingToCount: (n) =>
+      n === 0
+        ? 'No student computers online right now (will deliver to late joiners if enabled)'
+        : `Will pop up immediately on ${n} connected computer${n === 1 ? '' : 's'}`,
+    activeBadge: 'LIVE',
+    activeTrackerTitle: 'Live Confirmation Tracker',
+    remindBtn: '🔔 Remind Pending',
+    dismissBtn: '✕ Close on All Screens',
+    confirmedLabel: 'confirmed',
+    filterAll: 'All',
+    filterPending: 'Pending',
+    filterConfirmed: 'Confirmed',
+    historyTitle: 'Announcement History',
+    clearHistoryBtn: 'Clear History',
+    studentsTitle: 'Student Computers',
+    noStudents: 'No student computers connected yet.\nRun the student installer on classroom PCs and they will appear here automatically.',
+    noHistory: 'No announcements sent yet.',
+    noRecipientsMatch: 'No students match this filter.',
+    statusConfirmed: (time) => `Confirmed • ${time}`,
+    statusDelivered: 'Showing on screen',
+    statusPending: 'Pending...',
+    onlineLabel: 'Online',
+    offlineLabel: 'Offline',
+    reuseBtn: 'Load in Composer',
+    confirmedSummary: (c, t) => `${c} / ${t} confirmed`,
+    toastSent: 'Announcement sent to all students!',
+    toastDismissed: 'Popup dismissed on all student screens.',
+    toastReminded: (n) => (n > 0 ? `Sent reminder to ${n} pending student(s).` : 'Everyone has already confirmed!'),
+    toastCleared: 'History cleared.',
+    infoUrlsLabel: 'Server LAN Addresses:',
+    infoDiscoveryLabel: 'LAN Auto-Discovery (UDP):',
+    infoPinLabel: 'Teacher PIN (for remote devices):',
+    infoTip: 'Student computers auto-discover this server on the local network. If your school Wi-Fi blocks UDP broadcast, put one of the URLs above into config.json.',
+    popupBadgeNormal: 'Teacher Announcement',
+    popupBadgeImportant: 'Important Announcement',
+    popupBadgeUrgent: 'Urgent Announcement',
+    popupConfirmHe: 'אישור — קראתי ✓',
+    popupConfirmEn: 'Confirm — Got it ✓',
+  },
+};
+
+const HEBREW_REGEX = /[\u0590-\u05FF]/;
+
+const state = {
+  lang: localStorage.getItem('segel_lang') || 'he',
+  pin: sessionStorage.getItem('segel_pin') || '',
+  students: [],
+  announcements: [],
+  activeAnnouncementId: null,
+  serverInfo: null,
+  recipientFilter: 'all',
+  ws: null,
+  reconnectTimer: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function t(key, ...args) {
+  const entry = I18N[state.lang][key];
+  return typeof entry === 'function' ? entry(...args) : entry;
+}
+
+function detectDirection(directionSetting, title, message) {
+  if (directionSetting === 'rtl' || directionSetting === 'ltr') {
+    return directionSetting;
+  }
+  return HEBREW_REGEX.test(`${title} ${message}`) ? 'rtl' : 'ltr';
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function formatTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return date.toLocaleTimeString(state.lang === 'he' ? 'he-IL' : 'en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return date.toLocaleString(state.lang === 'he' ? 'he-IL' : 'en-US', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function applyLanguage() {
+  const pack = I18N[state.lang];
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = pack.dir;
+  $('langToggleBtn').textContent = pack.toggleLabel;
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key && typeof pack[key] === 'string') {
+      el.textContent = pack[key];
+    }
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (key && typeof pack[key] === 'string') {
+      el.setAttribute('placeholder', pack[key]);
+    }
+  });
+
+  updatePreview();
+  renderAll();
+}
+
+function getFormValues() {
+  const title = $('titleInput').value.trim();
+  const message = $('messageInput').value.trim();
+  const priority = document.querySelector('input[name="priority"]:checked')?.value || 'normal';
+  const direction = document.querySelector('input[name="direction"]:checked')?.value || 'auto';
+  const requireConfirm = $('requireConfirmInput').checked;
+  const deliverToLateJoiners = $('lateJoinersInput').checked;
+  return { title, message, priority, direction, requireConfirm, deliverToLateJoiners };
+}
+
+function updatePreview() {
+  const { title, message, priority, direction } = getFormValues();
+  const preview = $('popupPreview');
+  const resolvedDir = detectDirection(direction, title, message);
+
+  preview.dir = resolvedDir;
+  preview.className = `popup-preview priority-${priority}`;
+
+  const isRtlPopup = resolvedDir === 'rtl';
+  const badgePack = isRtlPopup ? I18N.he : I18N.en;
+  const badgeKey =
+    priority === 'urgent'
+      ? 'popupBadgeUrgent'
+      : priority === 'important'
+        ? 'popupBadgeImportant'
+        : 'popupBadgeNormal';
+
+  $('previewBadge').textContent = badgePack[badgeKey];
+  $('previewConfirmBtn').textContent = isRtlPopup ? I18N.he.popupConfirmHe : I18N.en.popupConfirmEn;
+
+  const titleEl = $('previewTitle');
+  if (title) {
+    titleEl.textContent = title;
+    titleEl.classList.remove('hidden');
+  } else {
+    titleEl.classList.add('hidden');
+  }
+
+  const msgEl = $('previewMessage');
+  if (message) {
+    msgEl.textContent = message;
+    msgEl.classList.remove('muted');
+  } else {
+    msgEl.textContent = t('previewEmpty');
+    msgEl.classList.add('muted');
+  }
+}
+
+async function apiFetch(url, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    ...(options.headers || {}),
+  };
+  if (state.pin) {
+    headers['x-teacher-pin'] = state.pin;
+  }
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    showPinModal();
+    throw new Error('Unauthorized');
+  }
+  return res;
+}
+
+function showPinModal() {
+  $('pinOverlay').classList.remove('hidden');
+  $('pinInput').focus();
+}
+
+function hidePinModal() {
+  $('pinOverlay').classList.add('hidden');
+  $('pinError').classList.add('hidden');
+}
+
+function setWsStatus(status) {
+  const pill = $('wsStatusPill');
+  const text = $('wsStatusText');
+  pill.classList.remove('status-connecting', 'status-connected', 'status-disconnected');
+  if (status === 'connected') {
+    pill.classList.add('status-connected');
+    text.textContent = t('statusConnected');
+  } else if (status === 'disconnected') {
+    pill.classList.add('status-disconnected');
+    text.textContent = t('statusDisconnected');
+  } else {
+    pill.classList.add('status-connecting');
+    text.textContent = t('statusConnecting');
+  }
+}
+
+function connectWebSocket() {
+  if (state.ws) {
+    try {
+      state.ws.close();
+    } catch {
+      // ignore
+    }
+  }
+
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const pinParam = state.pin ? `?pin=${encodeURIComponent(state.pin)}` : '';
+  const ws = new WebSocket(`${protocol}//${location.host}/ws/teacher${pinParam}`);
+  state.ws = ws;
+  setWsStatus('connecting');
+
+  ws.addEventListener('open', () => {
+    setWsStatus('connected');
+  });
+
+  ws.addEventListener('message', (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === 'state') {
+        state.students = data.students || [];
+        state.announcements = data.announcements || [];
+        state.activeAnnouncementId = data.activeAnnouncementId || null;
+        state.serverInfo = data.serverInfo || null;
+        renderAll();
+      }
+    } catch {
+      // ignore malformed messages
+    }
+  });
+
+  ws.addEventListener('close', () => {
+    setWsStatus('disconnected');
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = setTimeout(connectWebSocket, 2500);
+  });
+}
+
+function renderAll() {
+  const onlineStudents = state.students.filter((s) => s.online);
+  $('onlineCountTop').textContent = String(onlineStudents.length);
+  $('studentsCounterBadge').textContent = `${onlineStudents.length} / ${state.students.length}`;
+  $('sendTargetInfo').textContent = t('sendingToCount', onlineStudents.length);
+
+  renderStudentsList();
+  renderActiveTracker();
+  renderHistory();
+}
+
+function renderStudentsList() {
+  const container = $('studentsList');
+  if (state.students.length === 0) {
+    container.innerHTML = `<div class="empty-state">${escapeHtml(t('noStudents')).replace(/\n/g, '<br/>')}</div>`;
+    return;
+  }
+
+  container.innerHTML = state.students
+    .map(
+      (s) => `
+      <div class="student-item ${s.online ? '' : 'offline'}">
+        <div class="student-meta">
+          <span class="dot ${s.online ? 'dot-online' : 'dot-offline'}"></span>
+          <div>
+            <div class="student-pc">${escapeHtml(s.machineName)}</div>
+            <div class="student-user">${escapeHtml(s.username)} • ${s.online ? t('onlineLabel') : t('offlineLabel')}</div>
+          </div>
+        </div>
+        <div class="student-ip">${escapeHtml(s.ip)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderActiveTracker() {
+  const card = $('activeCard');
+  const active = state.announcements.find((a) => a.id === state.activeAnnouncementId && a.active);
+  if (!active) {
+    card.classList.add('hidden');
+    return;
+  }
+
+  card.classList.remove('hidden');
+
+  const dir = detectDirection(active.direction, active.title, active.message);
+  const msgBox = $('activeMessageBox');
+  msgBox.dir = dir;
+  msgBox.innerHTML = `
+    ${active.title ? `<div class="active-msg-title">${escapeHtml(active.title)}</div>` : ''}
+    <div class="active-msg-text">${escapeHtml(active.message)}</div>
+  `;
+
+  const recipients = Object.values(active.recipients || {});
+  const total = recipients.length;
+  const confirmed = recipients.filter((r) => Boolean(r.confirmedAt)).length;
+  const percent = total > 0 ? Math.round((confirmed / total) * 100) : 0;
+
+  $('confirmedCount').textContent = String(confirmed);
+  $('totalTargetCount').textContent = String(total);
+
+  const percentEl = $('confirmedPercent');
+  percentEl.textContent = `${percent}%`;
+  percentEl.classList.toggle('done', total > 0 && confirmed === total);
+
+  const fillEl = $('progressFill');
+  fillEl.style.width = `${percent}%`;
+  fillEl.classList.toggle('done', total > 0 && confirmed === total);
+
+  const filtered = recipients
+    .filter((r) => {
+      if (state.recipientFilter === 'confirmed') return Boolean(r.confirmedAt);
+      if (state.recipientFilter === 'pending') return !r.confirmedAt;
+      return true;
+    })
+    .sort((a, b) => {
+      // Pending first so the teacher immediately sees who hasn't confirmed yet
+      if (Boolean(a.confirmedAt) !== Boolean(b.confirmedAt)) {
+        return a.confirmedAt ? 1 : -1;
+      }
+      return a.displayName.localeCompare(b.displayName);
+    });
+
+  const onlineMap = new Map(state.students.map((s) => [s.clientId, s.online]));
+  const listEl = $('recipientsList');
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">${escapeHtml(t('noRecipientsMatch'))}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((r) => {
+      const isOnline = onlineMap.get(r.clientId) ?? false;
+      let badgeHtml = `<span class="badge badge-pending">${escapeHtml(t('statusPending'))}</span>`;
+      if (r.confirmedAt) {
+        badgeHtml = `<span class="badge badge-confirmed">✓ ${escapeHtml(t('statusConfirmed', formatTime(r.confirmedAt)))}</span>`;
+      } else if (r.deliveredAt) {
+        badgeHtml = `<span class="badge badge-delivered">👁 ${escapeHtml(t('statusDelivered'))}</span>`;
+      }
+
+      return `
+        <div class="recipient-row">
+          <div class="recipient-info">
+            <span class="dot ${isOnline ? 'dot-online' : 'dot-offline'}"></span>
+            <div>
+              <div class="recipient-name">${escapeHtml(r.machineName)}</div>
+              <div class="recipient-sub">${escapeHtml(r.username)}</div>
+            </div>
+          </div>
+          ${badgeHtml}
+        </div>`;
+    })
+    .join('');
+}
+
+function renderHistory() {
+  const container = $('historyList');
+  const past = state.announcements.filter((a) => !a.active);
+  if (past.length === 0) {
+    container.innerHTML = `<div class="empty-state">${escapeHtml(t('noHistory'))}</div>`;
+    return;
+  }
+
+  container.innerHTML = past
+    .map((a) => {
+      const recipients = Object.values(a.recipients || {});
+      const confirmed = recipients.filter((r) => Boolean(r.confirmedAt)).length;
+      const total = recipients.length;
+      const dir = detectDirection(a.direction, a.title, a.message);
+      return `
+        <div class="history-item">
+          <div class="history-top">
+            <strong>${escapeHtml(a.title || formatDateTime(a.createdAt))}</strong>
+            <span class="badge ${total > 0 && confirmed === total ? 'badge-confirmed' : 'badge-pending'}">
+              ${escapeHtml(t('confirmedSummary', confirmed, total))}
+            </span>
+          </div>
+          <div class="history-msg" dir="${dir}">${escapeHtml(a.message)}</div>
+          <div class="history-footer">
+            <span>${escapeHtml(formatDateTime(a.createdAt))}</span>
+            <button class="btn btn-ghost btn-sm" data-reuse-id="${escapeHtml(a.id)}" type="button">
+              ${escapeHtml(t('reuseBtn'))}
+            </button>
+          </div>
+        </div>`;
+    })
+    .join('');
+
+  container.querySelectorAll('[data-reuse-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-reuse-id');
+      const found = state.announcements.find((a) => a.id === id);
+      if (!found) return;
+      $('titleInput').value = found.title || '';
+      $('messageInput').value = found.message || '';
+      const prio = document.querySelector(`input[name="priority"][value="${found.priority}"]`);
+      if (prio) prio.checked = true;
+      const dir = document.querySelector(`input[name="direction"][value="${found.direction}"]`);
+      if (dir) dir.checked = true;
+      updatePreview();
+      $('messageInput').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+function renderNetworkModal() {
+  const body = $('serverInfoBody');
+  const info = state.serverInfo;
+  if (!info) {
+    body.innerHTML = '<div class="muted">...</div>';
+    return;
+  }
+
+  const urls = info.ips.map((ip) => `http://${ip}:${info.port}`).join('\n');
+  body.innerHTML = `
+    <div>
+      <strong>${escapeHtml(t('infoUrlsLabel'))}</strong>
+      <div class="info-box">${escapeHtml(urls).replace(/\n/g, '<br/>')}</div>
+    </div>
+    <div>
+      <strong>${escapeHtml(t('infoDiscoveryLabel'))}</strong>
+      <div class="info-box">UDP :${info.discoveryPort} (${escapeHtml(info.hostname)})</div>
+    </div>
+    ${
+      info.teacherPin
+        ? `<div>
+            <strong>${escapeHtml(t('infoPinLabel'))}</strong>
+            <div class="info-box">${escapeHtml(info.teacherPin)}</div>
+          </div>`
+        : ''
+    }
+    <p class="muted" style="margin:0">${escapeHtml(t('infoTip'))}</p>
+  `;
+}
+
+// Event Listeners
+function setupEvents() {
+  $('langToggleBtn').addEventListener('click', () => {
+    state.lang = state.lang === 'he' ? 'en' : 'he';
+    localStorage.setItem('segel_lang', state.lang);
+    applyLanguage();
+  });
+
+  ['titleInput', 'messageInput'].forEach((id) => {
+    $(id).addEventListener('input', updatePreview);
+  });
+
+  document.querySelectorAll('input[name="priority"], input[name="direction"]').forEach((el) => {
+    el.addEventListener('change', updatePreview);
+  });
+
+  $('messageInput').addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      $('announceForm').requestSubmit();
+    }
+  });
+
+  $('announceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = getFormValues();
+    if (!payload.message) return;
+
+    const btn = $('sendBtn');
+    btn.disabled = true;
+    try {
+      const res = await apiFetch('/api/announcements', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        $('titleInput').value = '';
+        $('messageInput').value = '';
+        updatePreview();
+        showToast(t('toastSent'));
+      }
+    } catch {
+      // handled by apiFetch
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('dismissBtn').addEventListener('click', async () => {
+    if (!state.activeAnnouncementId) return;
+    try {
+      const res = await apiFetch(`/api/announcements/${state.activeAnnouncementId}/dismiss`, {
+        method: 'POST',
+      });
+      if (res.ok) showToast(t('toastDismissed'));
+    } catch {
+      // ignore
+    }
+  });
+
+  $('remindBtn').addEventListener('click', async () => {
+    if (!state.activeAnnouncementId) return;
+    try {
+      const res = await apiFetch(`/api/announcements/${state.activeAnnouncementId}/remind`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        showToast(t('toastReminded', data.resentCount || 0));
+      }
+    } catch {
+      // ignore
+    }
+  });
+
+  $('clearHistoryBtn').addEventListener('click', async () => {
+    try {
+      const res = await apiFetch('/api/announcements/history', { method: 'DELETE' });
+      if (res.ok) showToast(t('toastCleared'));
+    } catch {
+      // ignore
+    }
+  });
+
+  document.querySelectorAll('.filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.recipientFilter = btn.getAttribute('data-filter') || 'all';
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderActiveTracker();
+    });
+  });
+
+  $('networkInfoBtn').addEventListener('click', () => {
+    renderNetworkModal();
+    $('infoModal').classList.remove('hidden');
+  });
+
+  $('closeInfoModal').addEventListener('click', () => {
+    $('infoModal').classList.add('hidden');
+  });
+
+  $('infoModal').addEventListener('click', (e) => {
+    if (e.target === $('infoModal')) {
+      $('infoModal').classList.add('hidden');
+    }
+  });
+
+  $('pinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const candidate = $('pinInput').value.trim();
+    const res = await fetch('/api/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: candidate }),
+    });
+    if (res.ok) {
+      state.pin = candidate;
+      sessionStorage.setItem('segel_pin', candidate);
+      hidePinModal();
+      connectWebSocket();
+    } else {
+      $('pinError').textContent = t('pinInvalid');
+      $('pinError').classList.remove('hidden');
+    }
+  });
+}
+
+async function init() {
+  setupEvents();
+  applyLanguage();
+
+  try {
+    const headers = state.pin ? { 'x-teacher-pin': state.pin } : {};
+    const res = await fetch('/api/auth/status', { headers });
+    const status = await res.json();
+    if (!status.authorized) {
+      showPinModal();
+      return;
+    }
+    connectWebSocket();
+  } catch {
+    connectWebSocket();
+  }
+}
+
+init();
