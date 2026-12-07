@@ -8,7 +8,20 @@
     <Version>1.0.0</Version>
     <Product>Segel-Bot Teacher Server</Product>
     <Description>Zero-dependency standalone teacher server for Segel-Bot classroom announcements</Description>
+    <!-- Built-in OCI / Docker tarball support (no local Docker daemon required) -->
+    <ContainerRepository>segel-bot-server</ContainerRepository>
+    <ContainerFamily>bookworm-slim</ContainerFamily>
+    <ContainerUser>root</ContainerUser>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ContainerPort Include="3847" Type="tcp" />
+    <ContainerEnvironmentVariable Include="PORT" Value="3847" />
+    <ContainerEnvironmentVariable Include="DATA_DIR" Value="/app/data" />
+    <ContainerEnvironmentVariable Include="ENABLE_DISCOVERY" Value="false" />
+    <ContainerEnvironmentVariable Include="ALLOW_LOCALHOST_NO_AUTH" Value="false" />
+    <ContainerEnvironmentVariable Include="OPEN_BROWSER" Value="false" />
+  </ItemGroup>
 
   <!-- Embed the shared Hebrew/RTL teacher dashboard directly into the single-file executable -->
   <ItemGroup>
