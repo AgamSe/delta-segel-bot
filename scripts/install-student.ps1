@@ -9,7 +9,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ServerUrl = 'auto',
+    [string]$ServerUrl = '',
     [switch]$AllUsers
 )
 
@@ -24,6 +24,21 @@ $SourceExe = $ExeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-O
 
 if (-not $SourceExe) {
     throw "SegelBotStudent.exe not found. Run scripts\build-student.ps1 first."
+}
+
+# Preserve pre-configured config.json next to the script unless -ServerUrl was explicitly supplied
+$BundledConfigPath = Join-Path (Split-Path $SourceExe -Parent) 'config.json'
+if ([string]::IsNullOrWhiteSpace($ServerUrl)) {
+    if (Test-Path $BundledConfigPath) {
+        try {
+            $bundled = Get-Content $BundledConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($bundled.serverUrl) { $ServerUrl = [string]$bundled.serverUrl }
+        }
+        catch {}
+    }
+    if ([string]::IsNullOrWhiteSpace($ServerUrl)) {
+        $ServerUrl = 'auto'
+    }
 }
 
 if ($AllUsers) {

@@ -49,12 +49,13 @@ $config = @{
 Set-Content -Path (Join-Path $OutDir 'config.json') -Value $config -Encoding UTF8
 
 Copy-Item (Join-Path $PSScriptRoot 'install-student.ps1') -Destination $OutDir -Force
+Copy-Item (Join-Path $PSScriptRoot 'install-all-users.bat') -Destination $OutDir -Force
 Copy-Item (Join-Path $PSScriptRoot 'uninstall-student.ps1') -Destination $OutDir -Force
 
 Write-Host ""
 Write-Host "Student deployment package ready at:" -ForegroundColor Green
 Write-Host "  $OutDir" -ForegroundColor White
 Write-Host ""
-Write-Host "Copy that folder to student computers and run:" -ForegroundColor Cyan
-Write-Host "  powershell -ExecutionPolicy Bypass -File .\install-student.ps1" -ForegroundColor White
-Write-Host "  (Add -AllUsers as Administrator to run at boot for every Windows user on shared lab PCs)" -ForegroundColor Gray
+Write-Host "Copy that folder to student computers and either:" -ForegroundColor Cyan
+Write-Host "  - Double-click install-all-users.bat (recommended for shared/multi-account PCs)" -ForegroundColor White
+Write-Host "  - Or run: powershell -ExecutionPolicy Bypass -File .\install-student.ps1" -ForegroundColor Gray
