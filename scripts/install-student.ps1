@@ -47,15 +47,19 @@ if ($AllUsers) {
         throw "The -AllUsers flag requires running PowerShell as Administrator."
     }
     $InstallDir = Join-Path $env:ProgramFiles 'SegelBot'
-    $StartupFlag = '--install-startup-all'
+    $RegPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
 }
 else {
     $InstallDir = Join-Path $env:LOCALAPPDATA 'SegelBot'
-    $StartupFlag = '--install-startup'
+    $RegPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 }
 
 Write-Host "Stopping any existing SegelBotStudent process..." -ForegroundColor Cyan
-Get-Process -Name 'SegelBotStudent' -ErrorAction SilentlyContinue | Stop-Process -Force
+$running = Get-Process -Name 'SegelBotStudent' -ErrorAction SilentlyContinue
+if ($running) {
+    $running | Stop-Process -Force
+    Start-Sleep -Milliseconds 400
+}
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 
@@ -71,11 +75,11 @@ $config = @{
 
 Set-Content -Path (Join-Path $InstallDir 'config.json') -Value $config -Encoding UTF8
 
-Write-Host "Registering Segel-Bot to start automatically at boot ($StartupFlag)..." -ForegroundColor Cyan
-& $TargetExe $StartupFlag
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to register startup entry."
+Write-Host "Registering Segel-Bot to start automatically at boot ($RegPath)..." -ForegroundColor Cyan
+if (-not (Test-Path $RegPath)) {
+    New-Item -Path $RegPath -Force | Out-Null
 }
+Set-ItemProperty -Path $RegPath -Name 'SegelBotStudent' -Value "`"$TargetExe`"" -Type String
 
 Write-Host "Starting Segel-Bot student agent in the background..." -ForegroundColor Green
 Start-Process -FilePath $TargetExe -WorkingDirectory $InstallDir
