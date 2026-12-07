@@ -1,0 +1,24 @@
+# Node / Server
+node_modules/
+server/dist/
+server/data/
+*.log
+.env
+.env.local
+
+# .NET / Student Client
+student-client/bin/
+student-client/obj/
+*.user
+*.suo
+.vs/
+
+# Build & Release Artifacts
+dist/
+publish/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
