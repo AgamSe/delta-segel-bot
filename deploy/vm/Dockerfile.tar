@@ -1,0 +1,23 @@
+# Pre-built Docker image for offline VM deployment (includes libssl for WebSocket SHA1 handshake)
+ARG BASE_IMAGE=ubuntu:20.04
+FROM ${BASE_IMAGE}
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libssl1.1 && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY SegelBotServer /app/SegelBotServer
+RUN chmod +x /app/SegelBotServer && mkdir -p /app/data
+
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+ENV PORT=3847
+ENV DATA_DIR=/app/data
+ENV ENABLE_DISCOVERY=false
+ENV ALLOW_LOCALHOST_NO_AUTH=false
+ENV OPEN_BROWSER=false
+
+EXPOSE 3847
+VOLUME ["/app/data"]
+
+ENTRYPOINT ["/app/SegelBotServer"]

@@ -22,6 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $LinuxDistDir = Join-Path $RepoRoot 'dist\server-linux'
+$TarDockerfile = Join-Path $RepoRoot 'deploy\vm\Dockerfile.tar'
 $OutDir = Join-Path $RepoRoot 'dist\vm-docker'
 $TarPath = Join-Path $OutDir 'segel-bot-server.tar'
 
@@ -43,7 +44,7 @@ $imageRef = "segel-bot-server:$ImageTag"
 if ($useNativeDocker) {
     Write-Host "Building Docker image $imageRef (linux/amd64) with local Docker..." -ForegroundColor Cyan
     docker build --platform linux/amd64 --provenance=false `
-        -f (Join-Path $LinuxDistDir 'Dockerfile.offline') `
+        -f $TarDockerfile `
         --build-arg "BASE_IMAGE=$BaseImage" `
         -t $imageRef `
         $LinuxDistDir
@@ -55,11 +56,12 @@ if ($useNativeDocker) {
 }
 else {
     $wslDistDir = (wsl wslpath -a ($LinuxDistDir -replace '\\', '/')).Trim()
+    $wslDockerfile = (wsl wslpath -a ($TarDockerfile -replace '\\', '/')).Trim()
     $wslTarPath = (wsl wslpath -a ($TarPath -replace '\\', '/')).Trim()
 
     Write-Host "Building Docker image $imageRef (linux/amd64) via WSL Docker..." -ForegroundColor Cyan
     wsl docker build --platform linux/amd64 --provenance=false `
-        -f "$wslDistDir/Dockerfile.offline" `
+        -f "$wslDockerfile" `
         --build-arg "BASE_IMAGE=$BaseImage" `
         -t $imageRef `
         "$wslDistDir"
