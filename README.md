@@ -12,7 +12,23 @@ Run one central Segel-Bot server on your VM on **port 80**.
 - **Multiple teachers** simply open `http://<vm-ip>` in any browser, enter the shared teacher password, and send announcements. All connected teachers stay synced in real time (live confirmations, dismiss, history).
 - **Student computers** connect permanently to `http://<vm-ip>` (works across subnets/VLANs, no teacher PC needs to stay on).
 
-### A. Offline Linux VM (No Internet / No Docker Hub Pull Needed)
+### A. Pre-Built Offline Docker Tarball (Easiest — Zero `docker build` on the VM)
+
+Build the ready-to-load `linux/amd64` Docker image (with `libssl1.1` included) on your dev PC:
+
+```powershell
+.\scripts\build-docker-tar.ps1 -Password 'YourStrong!Password#1' -Port 80
+```
+
+Copy `dist/vm-docker/` (`segel-bot-server.tar`, `docker-compose.yml`, `.env`) onto your offline Ubuntu 20.04 VM and run:
+
+```bash
+cd vm-docker
+docker load -i segel-bot-server.tar
+docker compose up -d
+```
+
+### B. Offline Linux VM Binary (Alternative — Build on VM or Run via systemd)
 
 1. **Build the offline Linux server package** (on your dev PC):
    ```powershell
@@ -41,7 +57,7 @@ Run one central Segel-Bot server on your VM on **port 80**.
      sudo systemctl enable --now segel-bot
      ```
 
-### B. Standard Docker Build (or Export `.tar` on an Online Machine)
+### C. Standard Docker Build from Source (Online Machine)
 
 If you have Docker on a machine with internet access, build with the root [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml):
 
@@ -57,7 +73,7 @@ docker load -i segel-bot-server.tar
 TEACHER_PASSWORD='Segel!2026#Staff' docker compose up -d --no-build
 ```
 
-### C. Build & Install the Student Agent Pointing to Your VM
+### D. Build & Install the Student Agent Pointing to Your VM
 
 On your dev PC, bake your VM's IP/hostname (port 80) into the student package:
 
@@ -95,17 +111,22 @@ Run as Administrator (if installed for all users):
 powershell -ExecutionPolicy Bypass -File .\uninstall-student.ps1
 ```
 
-## Project Structure
+## Project Structure & Documentation
+
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Full system design, REST/WebSocket protocol spec, architectural decision records (ADRs), and lessons learned.
+- **[AGENTS.md](AGENTS.md)** — Quick onboarding context and invariants for AI coding assistants.
 
 ```text
 Segel-Bot/
+├── ARCHITECTURE.md         # Design, protocol contracts, and architectural decisions
+├── AGENTS.md               # AI assistant onboarding brief & invariants
 ├── Dockerfile              # Standard multi-stage Docker build (.NET 8)
 ├── docker-compose.yml      # Port 80 Docker Compose deployment
-├── deploy/vm/              # Offline VM Dockerfile, Compose, and systemd service
+├── deploy/vm/              # Offline VM Dockerfiles, Compose, and systemd service
 ├── teacher-server/         # Standalone zero-dependency .NET 8 server (embeds dashboard)
 ├── student-client/         # Standalone zero-dependency .NET 8 WPF student popup agent
 ├── server/                 # Node.js + TypeScript dev server, shared dashboard UI, and tests
-└── scripts/                # Build, offline bundle, and one-click UAC install scripts
+└── scripts/                # Build, offline bundle, Docker tar, and UAC install scripts
 ```
 
 ## Development & Testing
